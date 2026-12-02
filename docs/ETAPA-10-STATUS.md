@@ -227,4 +227,19 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-11-21 no GitHub Actions (commit a0baa99): quality (lint:api, lint:web, build:api, build:web, 127 testes unitários), integration (runner de migrations com 0001 a 0009 em banco limpo, 10 suítes de testes de integração) e security (SCA com pnpm audit zero falhas, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
 - Milestone M2 (Operational Master Data) 100% concluído e arquivado.
 
+## Work Services & Scheduling (M3 Incremento 1)
+
+- migration 0010_service_work_services_and_scheduling.sql adicionada com tabelas service.work_services, service.service_acceptances e service.withdrawal_requests protegidas por RLS estrito (app.tenant_id), FKs compostas tenant-aware e permissões RBAC seed (services:read, services:write, services:admin, services:accept);
+- agregado WorkService modelado com máquina de estados (OFFERED, ACCEPTED, REFUSED, EXPIRED, CANCELLED, COMPLETED), validação de datas futuras, janela temporal e expiração automática após acceptance_deadline;
+- entidades ServiceAcceptance (histórico append-only de aceite/recusa com justificativa obrigatória em recusa) e WithdrawalRequest (workflow auditado de solicitação e aprovação/rejeição de desistência que cancela o serviço ao ser aprovado);
+- motor de domínio SchedulingConflictDetector validando sobreposição de horários (TIME_OVERLAP) e intervalo mínimo de deslocamento entre locais distintos (INSUFFICIENT_TRAVEL_TIME, 60 min padrão), com suporte a override administrativo auditado;
+- gate de privacidade multi-company aplicado nas consultas de repositório e serviço: empresas clientes nunca visualizam escalas de colaboradores prestadas a outros contratantes;
+- PostgresWorkServiceRepository e WorkServiceManagementService com concorrência otimista (version), publicação atômica no Transactional Outbox (WorkServiceOffered, WorkServiceAccepted, WorkServiceRefused, WorkServiceWithdrawalRequested, WorkServiceWithdrawalApproved, WorkServiceWithdrawalRejected) e auditoria imutável em audit.audit_records;
+- WorkServicesModule e WorkServiceController expondo endpoints REST validados com Zod (/work-services, /work-services/:id, /accept, /refuse, /acceptances, /withdrawals, /withdrawals/:withdrawalId/review);
+- override de segurança cross-spawn ^7.1.0 aplicado em package.json para remediar GHSA-ghv9-86vm-4v8m;
+- 17 suítes e 137 testes unitários locais aprovados (+10 novos testes em work-services.spec.ts) e suíte de integração PostgreSQL em work-services.integration-spec.ts;
+- build:api, build:web, lint:api e lint:web validados com 0 erros;
+- CI remoto verificado em 2026-12-02 no GitHub Actions (commit b01ab43): quality (lint:api, lint:web, build:api, build:web, 137 testes unitários), integration (runner de migrations com 0001 a 0010 em banco limpo, 11 suítes de testes de integração) e security (SCA com pnpm audit zero falhas high/critical, gitleaks, CodeQL) todos aprovados com 100% de sucesso.
+
+
 
