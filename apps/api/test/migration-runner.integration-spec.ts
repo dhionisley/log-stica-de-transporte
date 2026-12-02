@@ -130,6 +130,9 @@ describe('MigrationRunner Integration', () => {
     );
     const serviceTableNames = serviceTablesRes.rows.map((r) => r.table_name);
     expect(serviceTableNames).toContain('service_locations');
+    expect(serviceTableNames).toContain('work_services');
+    expect(serviceTableNames).toContain('service_acceptances');
+    expect(serviceTableNames).toContain('withdrawal_requests');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
