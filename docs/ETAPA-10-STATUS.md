@@ -256,6 +256,20 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-02 no GitHub Actions (commit 8e54ee2): quality (lint:api, lint:web, build:api, build:web, 144 testes unitários), integration (runner de migrations com 0001 a 0011 em banco limpo, 12 suítes de testes de integração) e security (SCA com pnpm audit zero falhas high/critical, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
 - Milestone M3 (Services + Transport Requests) 100% concluído e arquivado.
 
+## Trip Core, Segment Capacity & ConfirmTrip Guards (M4 Incremento 1)
+
+- migration 0012_transport_trips_and_capacity.sql adicionada com tabelas transport.trips, transport.trip_stops (PostGIS geography(Point, 4326) + índice GIST), transport.trip_passengers, transport.driver_assignments, transport.vehicle_assignments e transport.trip_segment_capacity protegidas por RLS (app.tenant_id), FKs compostas tenant+trip aware e permissões RBAC seed (trips:read, trips:write, trips:confirm, trips:dispatch, trips:admin);
+- agregado Trip e entidades TripStop, TripPassenger, DriverAssignment e VehicleAssignment modelados conforme máquinas de estados oficiais (DRAFT -> PLANNED -> CONFIRMED -> IN_PROGRESS -> COMPLETED / CANCELLED / TERMINATED; PENDING -> APPROACHING -> ARRIVED -> COMPLETED / SKIPPED);
+- alocações temporais append-only em driver_assignments e vehicle_assignments preservando snapshots de elegibilidade e capacidade física e encerrando intervalos anteriores com effective_to + REPLACED em substituições;
+- motor de domínio SegmentCapacityCalculator calculando ocupação planejada e confirmada em cada segmento consecutivo [stop_i -> stop_{i+1}] considerando renovação de assentos em paradas intermediárias e seat_units por passageiro;
+- ConfirmTrip guards completos integrados ao EligibilityService do M2, bloqueando confirmação de viagens com recursos ausentes, motorista/veículo inelegível ou CNH incompatível (RESOURCE_INELIGIBLE), superlotação por segmento (SEGMENT_CAPACITY_EXCEEDED) ou conflito temporal de motorista/veículo em outras viagens ativas (DRIVER_TIME_CONFLICT, VEHICLE_TIME_CONFLICT);
+- PostgresTripRepository e TripManagementService com concorrência otimista (version), publicação atômica no Transactional Outbox e auditoria imutável em audit.audit_records;
+- TripsModule e TripController expondo endpoints REST validados com Zod (/trips/plan, /trips, /trips/:id, /assign-driver, /assign-vehicle, /confirm, /dispatch, /complete, /cancel, /terminate, /stops, /stops/:stopId/arrive, /stops/:stopId/complete, /capacity, /assignments);
+- 19 suítes e 151 testes unitários locais aprovados (+7 novos testes em trips.spec.ts) e suíte completa de integração PostgreSQL com PostGIS em trips.integration-spec.ts;
+- build:api, build:web, lint:api e lint:web validados com 0 erros;
+- CI remoto verificado em 2026-12-02 no GitHub Actions (commit b4d260d): quality (lint:api, lint:web, build:api, build:web, 151 testes unitários), integration (runner de migrations com 0001 a 0012 em banco limpo, 13 suítes de testes de integração) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso.
+
+
 
 
 
