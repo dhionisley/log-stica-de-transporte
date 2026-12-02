@@ -241,5 +241,21 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - build:api, build:web, lint:api e lint:web validados com 0 erros;
 - CI remoto verificado em 2026-12-02 no GitHub Actions (commit b01ab43): quality (lint:api, lint:web, build:api, build:web, 137 testes unitários), integration (runner de migrations com 0001 a 0010 em banco limpo, 11 suítes de testes de integração) e security (SCA com pnpm audit zero falhas high/critical, gitleaks, CodeQL) todos aprovados com 100% de sucesso.
 
+## Transport Requests & Immutable Versioning (M3 Incremento 2 — Fechamento do Milestone M3)
+
+- migration 0011_transport_requests_and_versioning.sql adicionada com schema transport e tabelas transport.transport_requests, transport.transport_request_versions, transport.requested_passengers e transport.request_version_changes protegidas por RLS estrito (app.tenant_id), FKs compostas tenant-aware e permissões RBAC seed (transport_requests:read, transport_requests:write, transport_requests:review, transport_requests:admin);
+- agregado TransportRequest modelado conforme máquina de estados oficial (DRAFT, SUBMITTED, CONFIRMED, REJECTED, CANCELLED), vedando retorno de CONFIRMED para SUBMITTED e proibindo PATCH genérico para alterações materiais;
+- entidade imutável TransportRequestVersion com payload_snapshot e lista de passageiros (RequestedPassenger), incrementando current_version_no a cada revisão (POST /transport-requests/:id/revisions);
+- motor de domínio RequestVersionDiffCalculator computando e persistindo automaticamente o diff estruturado campo a campo (horários, locais e passageiros) em transport.request_version_changes;
+- proteção mandatória de review invalidation: confirm e reject exigem expectedVersionNo igual a current_version_no sob lock otimista (version), bloqueando aprovações de versões obsoletas com HTTP 409 (STALE_REQUEST_VERSION);
+- gate de privacidade multi-company garantindo que representantes de empresa cliente acessem e operem exclusivamente solicitações da própria client_company_id;
+- PostgresTransportRequestRepository e TransportRequestManagementService com publicação atômica no Transactional Outbox (TransportRequestCreated, TransportRequestSubmitted, TransportRequestRevised, TransportRequestConfirmed, TransportRequestRejected, TransportRequestCancelled) e auditoria imutável em audit.audit_records;
+- TransportRequestsModule e TransportRequestController expondo endpoints REST validados com Zod (/transport-requests, /:id/revisions, /:id/submit, /:id/confirm, /:id/reject, /:id/cancel, /:id/versions, /:id/versions/:versionNo/diff);
+- 18 suítes e 144 testes unitários locais aprovados (+7 novos testes em transport-requests.spec.ts) e suíte completa de integração PostgreSQL em transport-requests.integration-spec.ts;
+- build:api, build:web, lint:api e lint:web validados com 0 erros;
+- CI remoto verificado em 2026-12-02 no GitHub Actions (commit 8e54ee2): quality (lint:api, lint:web, build:api, build:web, 144 testes unitários), integration (runner de migrations com 0001 a 0011 em banco limpo, 12 suítes de testes de integração) e security (SCA com pnpm audit zero falhas high/critical, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
+- Milestone M3 (Services + Transport Requests) 100% concluído e arquivado.
+
+
 
 
