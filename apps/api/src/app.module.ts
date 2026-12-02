@@ -10,6 +10,7 @@ import { WorkforceModule } from './modules/workforce/workforce.module';
 import { FleetModule } from './modules/fleet/fleet.module';
 import { LocationModule } from './modules/locations/location.module';
 import { WorkServicesModule } from './modules/work-services/work-services.module';
+import { TransportRequestsModule } from './modules/transport-requests/transport-requests.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 
@@ -25,6 +26,7 @@ import { OutboxModule } from './modules/outbox/outbox.module';
     FleetModule,
     LocationModule,
     WorkServicesModule,
+    TransportRequestsModule,
     AuditModule,
     OutboxModule,
   ],

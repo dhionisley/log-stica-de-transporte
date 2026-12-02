@@ -133,6 +133,15 @@ describe('MigrationRunner Integration', () => {
     expect(serviceTableNames).toContain('work_services');
     expect(serviceTableNames).toContain('service_acceptances');
     expect(serviceTableNames).toContain('withdrawal_requests');
+
+    const transportTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'transport'`,
+    );
+    const transportTableNames = transportTablesRes.rows.map((r) => r.table_name);
+    expect(transportTableNames).toContain('transport_requests');
+    expect(transportTableNames).toContain('transport_request_versions');
+    expect(transportTableNames).toContain('requested_passengers');
+    expect(transportTableNames).toContain('request_version_changes');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
