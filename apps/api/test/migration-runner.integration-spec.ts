@@ -142,6 +142,12 @@ describe('MigrationRunner Integration', () => {
     expect(transportTableNames).toContain('transport_request_versions');
     expect(transportTableNames).toContain('requested_passengers');
     expect(transportTableNames).toContain('request_version_changes');
+    expect(transportTableNames).toContain('trips');
+    expect(transportTableNames).toContain('trip_stops');
+    expect(transportTableNames).toContain('trip_passengers');
+    expect(transportTableNames).toContain('driver_assignments');
+    expect(transportTableNames).toContain('vehicle_assignments');
+    expect(transportTableNames).toContain('trip_segment_capacity');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
