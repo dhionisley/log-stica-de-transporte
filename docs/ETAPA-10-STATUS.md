@@ -295,6 +295,16 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - 21 suítes e 163 testes unitários locais aprovados (+5 novos testes em boarding.spec.ts) e suíte completa de integração PostgreSQL em boarding.integration-spec.ts;
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 468c171): quality, integration (migrations 0001 a 0014 em banco limpo, 15 suítes de integração) e security todos aprovados com 100% de sucesso.
 
+## Mobile Offline Sync Protocol (M5 Incremento 2 — Fechamento do Milestone M5)
+
+- migration 0015_mobile_offline_sync.sql adicionada com tabelas `integration.mobile_devices` e `integration.mobile_commands` (constraint `UNIQUE (tenant_id, client_event_id)` + RLS obrigatório + seed RBAC `mobile_sync:read`, `mobile_sync:write`);
+- endpoints minimizados de operação offline `GET /driver/me/active-operation` (apenas viagem atribuída, paradas, passageiros necessários e policy snapshots `tolerance=300s`, `cutoff=1800s`) e `GET /passenger/me/current-operation` (exclusivamente a própria operação do passageiro, sem expor frota ou terceiros);
+- protocolo `POST /mobile/sync` com deduplicação idempotente por `client_event_id` (`ALREADY_APPLIED`), preservação de `device_recorded_at` e `server_received_at`, classificação de eventos tardios (`ACCEPTED_LATE`) e anomalias de relógio (`CLOCK_ANOMALY`), reconciliação semântica sem last-write-wins, isolamento de erros por item no lote e sinalização `fullResyncRequired` para cursores inválidos/expirados;
+- endurecimento do CI de integração (`.github/workflows/ci.yml` com `PIPESTATUS[0]` e annotations) + helper `createRlsAppPool` (`NOSUPERUSER NOBYPASSRLS`) validando RLS real em PostgreSQL em todas as 16 suítes de integração (corrigindo também defeitos históricos de rollback de auditoria/revogação em `auth.service.ts`, transações de leitura em `clients`/`workforce`, `actor_type` em `subscription-management.service.ts` e `assigned_by` em `postgres-iam.repository.ts`);
+- 22 suítes e 165 testes unitários locais + 16 suítes completas de integração PostgreSQL/PostGIS aprovadas;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 4e85001): quality, integration (migrations 0001 a 0015 em banco limpo, 16/16 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M5 (Boarding + Dropoff + No-Show + Offline Sync) 100% concluído e arquivado.
+
 
 
 
