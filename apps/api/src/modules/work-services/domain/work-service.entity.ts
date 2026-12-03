@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type GeofenceState,
   type WorkServiceStatus,
   WorkServiceDomainError,
 } from './work-service.types';
+import {
+  assertCompletionWindowAllowed,
+  assertStartWindowAllowed,
+  DEFAULT_EARLY_START_WINDOW_MINUTES,
+} from './service-geofence.policy';
 
 export interface WorkServiceProps {
   id: string;
@@ -14,6 +20,9 @@ export interface WorkServiceProps {
   endsAt: Date;
   acceptanceDeadline: Date;
   status: WorkServiceStatus;
+  geofenceState?: GeofenceState;
+  actualStartAt?: Date;
+  actualEndAt?: Date;
   createdBy?: string;
   version: number;
   createdAt: Date;
@@ -84,6 +93,7 @@ export class WorkService {
       endsAt: props.endsAt,
       acceptanceDeadline: props.acceptanceDeadline,
       status: 'OFFERED',
+      geofenceState: 'UNKNOWN',
       createdBy: props.createdBy,
       version: 1,
       createdAt: now,
@@ -129,6 +139,18 @@ export class WorkService {
 
   get status(): WorkServiceStatus {
     return this.props.status;
+  }
+
+  get geofenceState(): GeofenceState {
+    return this.props.geofenceState ?? 'UNKNOWN';
+  }
+
+  get actualStartAt(): Date | undefined {
+    return this.props.actualStartAt;
+  }
+
+  get actualEndAt(): Date | undefined {
+    return this.props.actualEndAt;
   }
 
   get createdBy(): string | undefined {
@@ -204,11 +226,122 @@ export class WorkService {
   }
 
   complete(atDate: Date = new Date()): void {
-    if (this.props.status !== 'ACCEPTED') {
+    if (this.props.status !== 'ACCEPTED' && this.props.status !== 'ACTIVE') {
       throw new WorkServiceDomainError(`Cannot complete work service in status ${this.props.status}`);
     }
     this.props.status = 'COMPLETED';
+    this.props.actualEndAt = atDate;
     this.props.updatedAt = atDate;
+  }
+
+  markReadyToStart(atDate: Date = new Date()): void {
+    if (this.props.status !== 'ACCEPTED') {
+      throw new WorkServiceDomainError(
+        `Cannot mark READY_TO_START from status ${this.props.status}`,
+        'INVALID_SERVICE_TRANSITION',
+      );
+    }
+    this.props.status = 'READY_TO_START';
+    this.props.updatedAt = atDate;
+  }
+
+  startExecution(params: {
+    employeeId: string;
+    isInsideGeofence: boolean;
+    effectiveAt: Date;
+    earlyStartWindowMinutes?: number;
+  }): void {
+    if (params.employeeId !== this.props.employeeId) {
+      throw new WorkServiceDomainError(
+        'Only the assigned employee can start this work service',
+        'WRONG_EMPLOYEE_FOR_SERVICE',
+      );
+    }
+    if (this.props.status !== 'ACCEPTED' && this.props.status !== 'READY_TO_START') {
+      throw new WorkServiceDomainError(
+        `Cannot start work service in status ${this.props.status}`,
+        'INVALID_SERVICE_TRANSITION',
+      );
+    }
+    assertStartWindowAllowed(
+      this.props.startsAt,
+      params.effectiveAt,
+      params.earlyStartWindowMinutes ?? DEFAULT_EARLY_START_WINDOW_MINUTES,
+    );
+    if (!params.isInsideGeofence) {
+      throw new WorkServiceDomainError(
+        'Employee must be inside the assigned ServiceLocation geofence to start work service',
+        'OUTSIDE_SERVICE_GEOFENCE',
+      );
+    }
+
+    this.props.status = 'ACTIVE';
+    this.props.geofenceState = 'INSIDE_GEOFENCE';
+    this.props.actualStartAt = params.effectiveAt;
+    this.props.updatedAt = params.effectiveAt;
+  }
+
+  /**
+   * Saída de geofence durante serviço ACTIVE NÃO altera o status principal (`ACTIVE`),
+   * alterando exclusivamente o subestado `geofenceState` para `OUTSIDE_GEOFENCE`.
+   */
+  recordGeofenceExit(atDate: Date = new Date()): void {
+    if (this.props.status !== 'ACTIVE') {
+      throw new WorkServiceDomainError(
+        `Cannot record geofence exit when service status is ${this.props.status}`,
+        'SERVICE_NOT_ACTIVE',
+      );
+    }
+    this.props.geofenceState = 'OUTSIDE_GEOFENCE';
+    this.props.updatedAt = atDate;
+  }
+
+  recordGeofenceReturn(atDate: Date = new Date()): void {
+    if (this.props.status !== 'ACTIVE') {
+      throw new WorkServiceDomainError(
+        `Cannot record geofence return when service status is ${this.props.status}`,
+        'SERVICE_NOT_ACTIVE',
+      );
+    }
+    this.props.geofenceState = 'INSIDE_GEOFENCE';
+    this.props.updatedAt = atDate;
+  }
+
+  completeExecution(params: {
+    employeeId?: string;
+    isInsideGeofence: boolean;
+    effectiveAt: Date;
+    adminExceptionReason?: string;
+  }): void {
+    if (this.props.status !== 'ACTIVE') {
+      throw new WorkServiceDomainError(
+        `Cannot complete active execution in status ${this.props.status}`,
+        'INVALID_SERVICE_TRANSITION',
+      );
+    }
+    const hasAdminException = Boolean(
+      params.adminExceptionReason && params.adminExceptionReason.trim().length >= 3,
+    );
+
+    if (!hasAdminException) {
+      if (params.employeeId && params.employeeId !== this.props.employeeId) {
+        throw new WorkServiceDomainError(
+          'Only the assigned employee can complete this work service',
+          'WRONG_EMPLOYEE_FOR_SERVICE',
+        );
+      }
+      assertCompletionWindowAllowed(this.props.endsAt, params.effectiveAt, false);
+      if (!params.isInsideGeofence) {
+        throw new WorkServiceDomainError(
+          'Employee must be inside the assigned ServiceLocation geofence to complete work service',
+          'OUTSIDE_SERVICE_GEOFENCE',
+        );
+      }
+    }
+
+    this.props.status = 'COMPLETED';
+    this.props.actualEndAt = params.effectiveAt;
+    this.props.updatedAt = params.effectiveAt;
   }
 
   toJSON(): WorkServiceProps {

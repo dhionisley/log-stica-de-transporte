@@ -133,6 +133,9 @@ describe('MigrationRunner Integration', () => {
     expect(serviceTableNames).toContain('work_services');
     expect(serviceTableNames).toContain('service_acceptances');
     expect(serviceTableNames).toContain('withdrawal_requests');
+    expect(serviceTableNames).toContain('service_attendance');
+    expect(serviceTableNames).toContain('geofence_events');
+    expect(serviceTableNames).toContain('geofence_escalation_policies');
 
     const transportTablesRes = await testPool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'transport'`,
