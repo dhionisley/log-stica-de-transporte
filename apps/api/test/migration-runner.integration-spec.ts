@@ -176,6 +176,8 @@ describe('MigrationRunner Integration', () => {
     expect(trackingTableNames).toContain('operational_tracking_sessions');
     expect(trackingTableNames).toContain('position_events');
     expect(trackingTableNames).toContain('current_positions');
+    expect(trackingTableNames).toContain('operational_alerts');
+    expect(trackingTableNames).toContain('retention_policies');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {

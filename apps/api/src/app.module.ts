@@ -16,6 +16,7 @@ import { PlanningModule } from './modules/planning/planning.module';
 import { BoardingModule } from './modules/boarding/boarding.module';
 import { MobileSyncModule } from './modules/mobile-sync/mobile-sync.module';
 import { TrackingModule } from './modules/tracking/tracking.module';
+import { OperationsCenterModule } from './modules/operations-center/operations-center.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 
@@ -37,6 +38,7 @@ import { OutboxModule } from './modules/outbox/outbox.module';
     BoardingModule,
     MobileSyncModule,
     TrackingModule,
+    OperationsCenterModule,
     AuditModule,
     OutboxModule,
   ],
