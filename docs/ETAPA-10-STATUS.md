@@ -284,6 +284,18 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 4dd91b4): quality (lint:api, lint:web, build:api, build:web, 158 testes unitários), integration (runner de migrations com 0001 a 0013 em banco limpo, 14 suítes de testes de integração) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
 - Milestone M4 (Planning + Trip Core) 100% concluído e arquivado.
 
+## Boarding, Dropoff, 5m No-Show & 30m Cancellation Cutoff (M5 Incremento 1)
+
+- migration 0014_transport_boarding_dropoff_noshow.sql adicionada com tabelas transport.boardings, transport.boarding_events, transport.boarding_disputes, transport.pickup_waits, transport.passenger_cancellations, transport.dropoffs e transport.dropoff_events protegidas por RLS (app.tenant_id), FKs compostas tenant-aware e permissões RBAC seed (boarding:read, boarding:driver, boarding:passenger, boarding:admin);
+- máquinas de estado puras de Boarding e Dropoff suportando dupla confirmação em qualquer ordem (motorista-primeiro ou passageiro-primeiro), exceção administrativa auditada (`OPERATIONALLY_ACCEPTED_PASSENGER_PENDING`) e contestação formal do passageiro (`CONTESTED` + `transport.boarding_disputes`) sem apagar histórico;
+- entidade PickupWait impondo tolerância oficial de 5 minutos (300s) antes de habilitar fechamento como `NO_SHOW`;
+- entidade PassengerCancellation impondo cutoff operacional de 30 minutos (1800s) com `cutoff_snapshot_seconds` salvo no registro e suporte a exceção administrativa auditada;
+- liberação de assento (`DROPPED_OFF`) condicionada à validação do desembarque (`VALIDATED_DROPOFF`);
+- BoardingModule e BoardingController integrados ao AppModule com publicação atômica no Transactional Outbox e auditoria imutável em audit.audit_records;
+- 21 suítes e 163 testes unitários locais aprovados (+5 novos testes em boarding.spec.ts) e suíte completa de integração PostgreSQL em boarding.integration-spec.ts;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 468c171): quality, integration (migrations 0001 a 0014 em banco limpo, 15 suítes de integração) e security todos aprovados com 100% de sucesso.
+
+
 
 
 
