@@ -269,6 +269,22 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - build:api, build:web, lint:api e lint:web validados com 0 erros;
 - CI remoto verificado em 2026-12-02 no GitHub Actions (commit b4d260d): quality (lint:api, lint:web, build:api, build:web, 151 testes unitários), integration (runner de migrations com 0001 a 0012 em banco limpo, 13 suítes de testes de integração) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso.
 
+## Planning, Route Plans & Human-in-the-Loop Recommendations (M4 Incremento 2 — Fechamento do Milestone M4)
+
+- migration 0013_transport_planning_and_recommendations.sql adicionada com tabelas transport.planning_snapshots, transport.route_plans (PostGIS geometry(LineString, 4326) + índice GIST), transport.optimization_recommendations, transport.recommendation_applications e coluna route_plan_id em transport.trips protegidas por RLS (app.tenant_id), FKs compostas tenant-aware e permissões RBAC seed (planning:read, planning:run, planning:review, planning:apply);
+- entidade RoutePlan com histórico não-destrutivo de rotas (planos anteriores preservados como SUPERSEDED ao ativar um novo plano);
+- entidade PlanningSnapshot imutável com hash SHA-256 determinístico dos insumos operacionais;
+- porta IOptimizerPort e adaptador determinístico inicial DeterministicOptimizerAdapter integrados ao EligibilityService (M2) com estratégia best-fit de capacidade e diagnóstico explícito INFEASIBLE, sem jamais mutar Trip diretamente;
+- agregado OptimizationRecommendation seguindo a máquina de estados oficial (GENERATED -> UNDER_REVIEW -> APPROVED -> APPLIED / REJECTED / EXPIRED / STALE / FAILED_APPLICATION) e registro de auditoria em transport.recommendation_applications;
+- workflow human-in-the-loop com revalidação de versão da viagem (expectedTripVersion), prazo valid_until, elegibilidade e capacidade na aplicação, marcando automaticamente recomendações obsoletas como STALE sem corromper a Trip;
+- consulta de timeline consolidada da viagem (/planning/trips/:tripId/timeline) agregando paradas, alocações, planos de rota e recomendações;
+- PlanningModule e PlanningController expondo endpoints REST validados com Zod com publicação atômica no Transactional Outbox e auditoria append-only em audit.audit_records;
+- 20 suítes e 158 testes unitários locais aprovados (+7 novos testes em planning.spec.ts) e suíte completa de integração PostgreSQL com PostGIS em planning.integration-spec.ts;
+- build:api, build:web, lint:api e lint:web validados com 0 erros;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 4dd91b4): quality (lint:api, lint:web, build:api, build:web, 158 testes unitários), integration (runner de migrations com 0001 a 0013 em banco limpo, 14 suítes de testes de integração) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
+- Milestone M4 (Planning + Trip Core) 100% concluído e arquivado.
+
+
 
 
 
