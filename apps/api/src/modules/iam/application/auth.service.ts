@@ -316,11 +316,12 @@ export class AuthService {
 
       await client.query(
         `INSERT INTO audit.audit_records (
-           id, tenant_id, actor_id, action, resource_type, resource_id, after_state, occurred_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+           id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, after_state, occurred_at
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())`,
         [
           randomUUID(),
           tenantId,
+          actorId ? 'USER' : 'SYSTEM',
           actorId ? toUuidOrNull(actorId) : null,
           'user.password_updated',
           'UserCredentials',
@@ -383,11 +384,12 @@ export class AuthService {
   ): Promise<void> {
     await client.query(
       `INSERT INTO audit.audit_records (
-         id, tenant_id, actor_id, action, resource_type, resource_id, after_state, occurred_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+         id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, after_state, occurred_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())`,
       [
         randomUUID(),
         tenantId,
+        userId ? 'USER' : 'ANONYMOUS',
         userId ? toUuidOrNull(userId) : null,
         success ? 'auth.login_success' : 'auth.login_failed',
         'User',
