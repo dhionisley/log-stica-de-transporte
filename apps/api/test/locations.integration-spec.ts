@@ -83,14 +83,14 @@ describe('Service Locations & Geofences PostgreSQL PostGIS Integration', () => {
     locationService = new LocationManagementService(testPool, locationRepo, clientCompanyRepo, outboxRepo);
 
     // Setup tenants
-    const tenantA = await tenantService.createTenant({
-      name: 'Logistics Alpha',
+    const tenantA = await tenantService.provisionTenant({
+      legalName: 'Logistics Alpha',
       slug: `alpha-${Date.now()}`,
     });
     tenantAId = tenantA.id;
 
-    const tenantB = await tenantService.createTenant({
-      name: 'Logistics Beta',
+    const tenantB = await tenantService.provisionTenant({
+      legalName: 'Logistics Beta',
       slug: `beta-${Date.now()}`,
     });
     tenantBId = tenantB.id;

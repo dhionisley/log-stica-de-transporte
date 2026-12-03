@@ -159,6 +159,15 @@ describe('MigrationRunner Integration', () => {
     expect(transportTableNames).toContain('passenger_cancellations');
     expect(transportTableNames).toContain('dropoffs');
     expect(transportTableNames).toContain('dropoff_events');
+
+    const integrationTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'integration'`,
+    );
+    const integrationTableNames = integrationTablesRes.rows.map((r) => r.table_name);
+    expect(integrationTableNames).toContain('outbox_events');
+    expect(integrationTableNames).toContain('inbox_messages');
+    expect(integrationTableNames).toContain('mobile_devices');
+    expect(integrationTableNames).toContain('mobile_commands');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {

@@ -73,14 +73,14 @@ describe('Fleet & Driver Eligibility PostgreSQL Integration', () => {
     vehicleService = new VehicleManagementService(testPool, vehicleRepo, workforceRepo, outboxRepo);
 
     // Setup tenants
-    const tenantA = await tenantService.createTenant({
-      name: 'Fleet Logistics A',
+    const tenantA = await tenantService.provisionTenant({
+      legalName: 'Fleet Logistics A',
       slug: `fleet-a-${Date.now()}`,
     });
     tenantAId = tenantA.id;
 
-    const tenantB = await tenantService.createTenant({
-      name: 'Fleet Logistics B',
+    const tenantB = await tenantService.provisionTenant({
+      legalName: 'Fleet Logistics B',
       slug: `fleet-b-${Date.now()}`,
     });
     tenantBId = tenantB.id;

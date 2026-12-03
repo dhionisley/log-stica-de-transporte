@@ -107,9 +107,9 @@ describe('Trip Core, Segment Capacity & ConfirmTrip Guards PostgreSQL Integratio
     );
 
     // Tenants
-    const tA = await tenantService.createTenant({ name: 'Trips A', slug: `trips-a-${Date.now()}` });
+    const tA = await tenantService.provisionTenant({ legalName: 'Trips A', slug: `trips-a-${Date.now()}` });
     tenantAId = tA.id;
-    const tB = await tenantService.createTenant({ name: 'Trips B', slug: `trips-b-${Date.now()}` });
+    const tB = await tenantService.provisionTenant({ legalName: 'Trips B', slug: `trips-b-${Date.now()}` });
     tenantBId = tB.id;
 
     // Company

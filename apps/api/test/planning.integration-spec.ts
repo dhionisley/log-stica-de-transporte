@@ -109,8 +109,8 @@ describe('Planning, RoutePlans & Human-in-the-Loop Recommendations PostgreSQL In
       outboxRepo,
     );
 
-    const tenantA = await tenantService.createTenant({
-      name: 'Planning Logistics',
+    const tenantA = await tenantService.provisionTenant({
+      legalName: 'Planning Logistics',
       slug: `plan-a-${Date.now()}`,
     });
     tenantAId = tenantA.id;

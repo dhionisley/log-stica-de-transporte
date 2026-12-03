@@ -62,7 +62,7 @@ describe('Boarding, Dropoff, No-Show & Cancellation PostgreSQL Integration', () 
     const tripService = new TripManagementService(testPool, tripRepo, clientRepo, workforceRepo, vehicleRepo, outboxRepo);
     boardingService = new BoardingManagementService(testPool, new PostgresBoardingRepository(testPool), outboxRepo);
 
-    tenantId = (await tenantService.createTenant({ name: 'Boarding Co', slug: `board-${Date.now()}` })).id;
+    tenantId = (await tenantService.provisionTenant({ legalName: 'Boarding Co', slug: `board-${Date.now()}` })).id;
     const companyId = (
       await clientService.create(tenantId, {
         legalName: 'Cliente Boarding SA',

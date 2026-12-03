@@ -92,14 +92,14 @@ describe('WorkServices & Scheduling PostgreSQL Integration', () => {
     );
 
     // Tenants
-    const tenantA = await tenantService.createTenant({
-      name: 'Scheduling Tenant A',
+    const tenantA = await tenantService.provisionTenant({
+      legalName: 'Scheduling Tenant A',
       slug: `sched-a-${Date.now()}`,
     });
     tenantAId = tenantA.id;
 
-    const tenantB = await tenantService.createTenant({
-      name: 'Scheduling Tenant B',
+    const tenantB = await tenantService.provisionTenant({
+      legalName: 'Scheduling Tenant B',
       slug: `sched-b-${Date.now()}`,
     });
     tenantBId = tenantB.id;

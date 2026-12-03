@@ -94,14 +94,14 @@ describe('TransportRequests PostgreSQL Integration, Versioning & Review Invalida
       outboxRepo,
     );
 
-    const tenantA = await tenantService.createTenant({
-      name: 'Transport Req Tenant A',
+    const tenantA = await tenantService.provisionTenant({
+      legalName: 'Transport Req Tenant A',
       slug: `tr-a-${Date.now()}`,
     });
     tenantAId = tenantA.id;
 
-    const tenantB = await tenantService.createTenant({
-      name: 'Transport Req Tenant B',
+    const tenantB = await tenantService.provisionTenant({
+      legalName: 'Transport Req Tenant B',
       slug: `tr-b-${Date.now()}`,
     });
     tenantBId = tenantB.id;

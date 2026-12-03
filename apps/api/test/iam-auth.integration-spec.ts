@@ -145,7 +145,7 @@ describe('IAM Authentication, Sessions & MFA PostgreSQL Integration', () => {
       outboxRepo,
     );
 
-    sessionService = new SessionService(sessionRepo, redisClient, configService);
+    sessionService = new SessionService(sessionRepo, redisClient as unknown as Redis, configService);
     mfaService = new MfaService(mfaRepo, userRepo);
 
     authService = new AuthService(

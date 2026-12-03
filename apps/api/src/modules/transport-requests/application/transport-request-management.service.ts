@@ -164,7 +164,7 @@ export class TransportRequestManagementService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query(`SET LOCAL app.tenant_id = $1`, [tenantId]);
+      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
       const result = await operation(client);
       await client.query('COMMIT');
       return result;
