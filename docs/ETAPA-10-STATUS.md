@@ -323,6 +323,15 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 4fa3f37): quality, integration (migrations 0001 a 0017 em banco limpo, 18/18 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M6 (Tracking + Realtime + Operations Center) 100% concluído e arquivado.
 
+## Service Geofence Lifecycle & Escalation (M7 Incremento 1 — Fechamento do Milestone M7)
+
+- migration 0018_service_geofence_events_and_execution.sql adicionada expandindo `service.work_services` (`READY_TO_START`, `ACTIVE`, `geofence_state`, `actual_start_at`, `actual_end_at`) e criando `service.service_attendance`, `service.geofence_events` (append-only com PostGIS `geography(Point,4326)`, `transport_delay_evidence_trip_id` e invariante SQL `CHECK (blame_assigned = false)`) e `service.geofence_escalation_policies` (configurável por empresa cliente com `CHECK (auto_blame_prohibited = true)`), todas protegidas por RLS (app.tenant_id) e seed RBAC (`work_services:execute`, `work_services:geofence:admin`);
+- guards de início e conclusão de `WorkService`: valida funcionário atribuído (`WRONG_EMPLOYEE_FOR_SERVICE`), janela horária permitida (`EARLY_START_NOT_ALLOWED`, `EARLY_COMPLETION_NOT_ALLOWED`) e contenção geográfica via PostGIS (`ST_Covers` para polígono / `ST_DWithin` para raio, bloqueando fora da cerca com `OUTSIDE_SERVICE_GEOFENCE`), permitindo conclusão excepcional apenas mediante exceção administrativa auditada;
+- transições de saída (`EXIT`) e retorno (`RETURN`) de geofence durante serviço `ACTIVE` mantêm o status principal `ACTIVE`, alternam apenas `geofence_state` (`OUTSIDE_GEOFENCE` / `INSIDE_GEOFENCE`), avaliam escalonamento configurável (`NONE` / `NOTIFY_SUPERVISOR` / `ESCALATE_CLIENT`) sem atribuição automática de culpa e preservam `device_recorded_at`, `server_received_at` e evidência de atraso de transporte (`transport_delay_evidence_trip_id`);
+- 25 suítes e 172 testes unitários locais + 19 suítes completas de integração PostgreSQL/PostGIS aprovadas;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 6a30610): quality, integration (migrations 0001 a 0018 em banco limpo, 19/19 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M7 (Service Execution + Geofence + Escalation) 100% concluído e arquivado.
+
 
 
 
