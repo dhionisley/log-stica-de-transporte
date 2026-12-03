@@ -13,6 +13,7 @@ import { WorkServicesModule } from './modules/work-services/work-services.module
 import { TransportRequestsModule } from './modules/transport-requests/transport-requests.module';
 import { TripsModule } from './modules/trips/trips.module';
 import { PlanningModule } from './modules/planning/planning.module';
+import { BoardingModule } from './modules/boarding/boarding.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 
@@ -31,6 +32,7 @@ import { OutboxModule } from './modules/outbox/outbox.module';
     TransportRequestsModule,
     TripsModule,
     PlanningModule,
+    BoardingModule,
     AuditModule,
     OutboxModule,
   ],
