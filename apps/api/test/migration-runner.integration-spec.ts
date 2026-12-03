@@ -168,6 +168,14 @@ describe('MigrationRunner Integration', () => {
     expect(integrationTableNames).toContain('inbox_messages');
     expect(integrationTableNames).toContain('mobile_devices');
     expect(integrationTableNames).toContain('mobile_commands');
+
+    const trackingTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'tracking'`,
+    );
+    const trackingTableNames = trackingTablesRes.rows.map((r) => r.table_name);
+    expect(trackingTableNames).toContain('operational_tracking_sessions');
+    expect(trackingTableNames).toContain('position_events');
+    expect(trackingTableNames).toContain('current_positions');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
