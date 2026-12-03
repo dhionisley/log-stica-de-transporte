@@ -314,6 +314,15 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - 23 suítes e 167 testes unitários locais + 17 suítes completas de integração PostgreSQL/PostGIS aprovadas;
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 39b18a1): quality, integration (migrations 0001 a 0016 em banco limpo, 17/17 suítes com RLS real) e security todos aprovados com 100% de sucesso.
 
+## Realtime Gateway & Operations Center (M6 Incremento 2 — Fechamento do Milestone M6)
+
+- migration 0017_ops_alerts_and_retention.sql adicionada com tabelas `tracking.operational_alerts` (ciclo `OPEN` → `ACKNOWLEDGED` → `RESOLVED`, severidades `LOW`/`MEDIUM`/`HIGH`/`CRITICAL`, concorrência otimista) e `tracking.retention_policies` (retenção/expurgo LGPD por tenant) protegidas por RLS (app.tenant_id) e seed RBAC (`ops:read`, `ops:alerts:write`, `ops:realtime:subscribe`, `ops:retention:admin`);
+- RealtimeGatewayService com autorizador server-side de subscrições (`operations.overview`, `trip.{id}`, `vehicle.{id}`, `user.self`, `emergency.{id}`) bloqueando passageiros de subscreverem `operations.overview` ou veículos não vinculados à própria viagem ativa (`REALTIME_SUBSCRIPTION_DENIED`, HTTP 403) e gerador de envelopes realtime padronizados;
+- read models especializados do CCO (`GET /operations/overview`, `GET /operations/trips`, `GET /operations/vehicles`, `GET /operations/trips/:id/context`), gestão auditada de alertas semânticos com Outbox e hook de retenção/expurgo LGPD (`POST /operations/retention/purge-positions`) isolado por tenant;
+- 24 suítes e 169 testes unitários locais + 18 suítes completas de integração PostgreSQL/PostGIS aprovadas;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 4fa3f37): quality, integration (migrations 0001 a 0017 em banco limpo, 18/18 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M6 (Tracking + Realtime + Operations Center) 100% concluído e arquivado.
+
 
 
 
