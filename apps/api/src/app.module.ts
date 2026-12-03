@@ -17,6 +17,7 @@ import { BoardingModule } from './modules/boarding/boarding.module';
 import { MobileSyncModule } from './modules/mobile-sync/mobile-sync.module';
 import { TrackingModule } from './modules/tracking/tracking.module';
 import { OperationsCenterModule } from './modules/operations-center/operations-center.module';
+import { FleetOperationsModule } from './modules/fleet-operations/fleet-operations.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 
@@ -39,6 +40,7 @@ import { OutboxModule } from './modules/outbox/outbox.module';
     MobileSyncModule,
     TrackingModule,
     OperationsCenterModule,
+    FleetOperationsModule,
     AuditModule,
     OutboxModule,
   ],
