@@ -332,6 +332,14 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 6a30610): quality, integration (migrations 0001 a 0018 em banco limpo, 19/19 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M7 (Service Execution + Geofence + Escalation) 100% concluído e arquivado.
 
+## Fleet Weekly Inspections & Vehicle Handover (M8 Incremento 1)
+
+- migration 0019_fleet_inspections_and_handover.sql adicionada com tabelas `fleet.vehicle_inspections` (`UNIQUE (tenant_id, vehicle_id, inspection_week)`), `fleet.inspection_items`, `fleet.inspection_evidence`, `fleet.vehicle_handovers`, `fleet.handover_records` e `fleet.handover_divergences` protegidas por RLS (app.tenant_id), FKs compostas tenant-aware e seed RBAC (`fleet_ops:read`, `fleet_ops:inspect`, `fleet_ops:handover`, `fleet_ops:review`);
+- inspeções semanais com classificação automática (`VALID`, `VALID_WITH_FINDINGS`, `FAILED_CRITICAL`), avanço não-regressivo de `odometer_km`, auto-bloqueio do veículo (`operational_status = 'OUT_OF_SERVICE'`) e sinalização de viagens futuras impactadas em caso de falha crítica (`VehicleBlocked` no Outbox);
+- fluxo de handover (`OPEN` → `OUTGOING_RECORDED` → `COMPLETED` / `COMPLETED_WITH_DIVERGENCE`) comparando odômetro, combustível e novas avarias entre registros imutáveis de saída e entrada sem apagar histórico e sem bloquear automaticamente a operação do veículo;
+- 26 suítes e 174 testes unitários locais + 20 suítes completas de integração PostgreSQL/PostGIS aprovadas;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 20671f6): quality, integration (migrations 0001 a 0019 em banco limpo, 20/20 suítes com RLS real) e security todos aprovados com 100% de sucesso.
+
 
 
 
