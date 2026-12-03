@@ -232,14 +232,16 @@ export class SubscriptionManagementService {
     resourceId: string,
     afterState: Record<string, unknown>,
   ): Promise<void> {
+    const actorUuid = toUuidOrNull(actorId);
     await client.query(
       `INSERT INTO audit.audit_records (
-         id, tenant_id, actor_id, action, resource_type, resource_id, after_state, occurred_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+         id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, after_state, occurred_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())`,
       [
         randomUUID(),
         tenantId,
-        toUuidOrNull(actorId),
+        actorUuid ? 'USER' : 'SYSTEM',
+        actorUuid,
         action,
         'Subscription',
         resourceId,

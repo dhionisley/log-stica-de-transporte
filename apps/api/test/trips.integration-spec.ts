@@ -308,7 +308,7 @@ describe('Trip Core, Segment Capacity & ConfirmTrip Guards PostgreSQL Integratio
 
     // 10. Verifica eventos Outbox
     const outboxRes = await testPool.query<{ event_type: string }>(
-      `SELECT event_type FROM platform.outbox_events WHERE aggregate_id = $1`,
+      `SELECT event_type FROM integration.outbox_events WHERE aggregate_id = $1`,
       [confirmed.id],
     );
     const events = outboxRes.rows.map((r) => r.event_type);

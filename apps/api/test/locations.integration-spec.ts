@@ -206,7 +206,7 @@ describe('Service Locations & Geofences PostgreSQL PostGIS Integration', () => {
 
     // Check Outbox
     const outboxRes = await testPool.query<{ event_type: string }>(
-      `SELECT event_type FROM platform.outbox_events WHERE aggregate_id = $1 AND event_type = 'LocationCreated'`,
+      `SELECT event_type FROM integration.outbox_events WHERE aggregate_id = $1 AND event_type = 'LocationCreated'`,
       [loc.id],
     );
     expect(outboxRes.rows).toHaveLength(1);

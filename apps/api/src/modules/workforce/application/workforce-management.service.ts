@@ -401,32 +401,24 @@ export class WorkforceManagementService {
   }
 
   async findPersonById(tenantId: string, id: string): Promise<PersonResponseDto> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const person = await this.repository.findPersonById(id, client);
       if (!person) throw new PersonNotFoundError(id);
       return this.toPersonDto(person);
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async listPeople(
     tenantId: string,
     filter?: ListPeopleFilter,
   ): Promise<{ items: PersonResponseDto[]; total: number }> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const res = await this.repository.listPeople(filter, client);
       return {
         items: res.items.map((p) => this.toPersonDto(p)),
         total: res.total,
       };
-    } finally {
-      client.release();
-    }
+    });
   }
 
   // --- EMPLOYEE ---
@@ -492,15 +484,11 @@ export class WorkforceManagementService {
   }
 
   async findEmployeeById(tenantId: string, id: string): Promise<EmployeeResponseDto> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const employee = await this.repository.findEmployeeById(id, client);
       if (!employee) throw new EmployeeNotFoundError(id);
       return this.toEmployeeDto(employee);
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async changeEmployeeStatus(
@@ -569,17 +557,13 @@ export class WorkforceManagementService {
     tenantId: string,
     filter?: ListEmployeesFilter,
   ): Promise<{ items: EmployeeResponseDto[]; total: number }> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const res = await this.repository.listEmployees(filter, client);
       return {
         items: res.items.map((e) => this.toEmployeeDto(e)),
         total: res.total,
       };
-    } finally {
-      client.release();
-    }
+    });
   }
 
   // --- COMPANY EMPLOYMENT ---
@@ -700,14 +684,14 @@ export class WorkforceManagementService {
     clientCompanyId: string,
     filter?: ListEmploymentsFilter,
   ): Promise<CompanyEmploymentResponseDto[]> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
-      const employments = await this.repository.listEmploymentsByCompany(clientCompanyId, filter, client);
+    return this.withTenantTransaction(tenantId, async (client) => {
+      const employments = await this.repository.listEmploymentsByCompany(
+        clientCompanyId,
+        filter,
+        client,
+      );
       return employments.map((e) => this.toEmploymentDto(e));
-    } finally {
-      client.release();
-    }
+    });
   }
 
   // --- PROVISIONAL TRANSPORT AUTHORIZATION ---
@@ -831,14 +815,10 @@ export class WorkforceManagementService {
     tenantId: string,
     clientCompanyId?: string,
   ): Promise<ProvisionalAuthResponseDto[]> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const items = await this.repository.listProvisionalAuthorizations(clientCompanyId, client);
       return items.map((a) => this.toProvisionalAuthDto(a));
-    } finally {
-      client.release();
-    }
+    });
   }
 
   // --- MAPPERS ---

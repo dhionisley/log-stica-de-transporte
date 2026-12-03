@@ -186,7 +186,7 @@ describe('WorkServices & Scheduling PostgreSQL Integration', () => {
 
     // Outbox e Auditoria gravados atomicamente
     const outboxRes = await testPool.query<{ event_type: string }>(
-      `SELECT event_type FROM platform.outbox_events WHERE aggregate_id = $1 AND event_type = 'WorkServiceOffered'`,
+      `SELECT event_type FROM integration.outbox_events WHERE aggregate_id = $1 AND event_type = 'WorkServiceOffered'`,
       [wsA.id],
     );
     expect(outboxRes.rows).toHaveLength(1);

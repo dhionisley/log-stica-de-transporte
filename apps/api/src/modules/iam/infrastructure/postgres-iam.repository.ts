@@ -327,6 +327,11 @@ export class PostgresUserProfileAssignmentRepository
 
   async assign(client: PoolClient, assignment: UserProfileAssignment): Promise<void> {
     await this.setTenantContext(client, assignment.tenantId);
+    const assignedByUuid =
+      assignment.assignedBy &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(assignment.assignedBy)
+        ? assignment.assignedBy
+        : null;
     await client.query(
       `INSERT INTO iam.user_profile_assignments (
          id, tenant_id, user_id, profile_id, effective_from, effective_to, assigned_by, created_at
@@ -342,7 +347,7 @@ export class PostgresUserProfileAssignmentRepository
         assignment.profileId,
         assignment.effectiveFrom,
         assignment.effectiveTo ?? null,
-        assignment.assignedBy ?? null,
+        assignedByUuid,
         assignment.createdAt,
       ],
     );

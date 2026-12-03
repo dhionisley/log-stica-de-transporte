@@ -243,7 +243,8 @@ export class ClientCompanyManagementService {
         ],
       );
 
-      return this.toDto(company);
+      const saved = (await this.repository.findById(company.id, client)) ?? company;
+      return this.toDto(saved);
     });
   }
 
@@ -308,39 +309,32 @@ export class ClientCompanyManagementService {
         ],
       );
 
-      return this.toDto(company);
+      const saved = (await this.repository.findById(company.id, client)) ?? company;
+      return this.toDto(saved);
     });
   }
 
   async findById(tenantId: string, id: string): Promise<ClientCompanyResponseDto> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const company = await this.repository.findById(id, client);
       if (!company) {
         throw new ClientCompanyNotFoundError(id);
       }
       return this.toDto(company);
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async list(
     tenantId: string,
     filter?: ListClientCompaniesFilter,
   ): Promise<{ items: ClientCompanyResponseDto[]; total: number }> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    return this.withTenantTransaction(tenantId, async (client) => {
       const result = await this.repository.list(filter, client);
       return {
         items: result.items.map((c) => this.toDto(c)),
         total: result.total,
       };
-    } finally {
-      client.release();
-    }
+    });
   }
 
   private toDto(company: ClientCompany): ClientCompanyResponseDto {

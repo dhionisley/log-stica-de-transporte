@@ -174,7 +174,7 @@ describe('Fleet & Driver Eligibility PostgreSQL Integration', () => {
 
     // Outbox event check
     const outboxRes = await testPool.query<{ event_type: string }>(
-      `SELECT event_type FROM platform.outbox_events WHERE aggregate_id = $1 AND event_type = 'VehicleDocumentAttached'`,
+      `SELECT event_type FROM integration.outbox_events WHERE aggregate_id = $1 AND event_type = 'VehicleDocumentAttached'`,
       [vehicle.id],
     );
     expect(outboxRes.rows).toHaveLength(1);
