@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { Pool } from 'pg';
+import { createRlsAppPool } from './helpers/rls-test-pool';
 import { MigrationRunner } from '../src/tooling/migration-runner';
 import { PostgresOutboxRepository } from '../src/modules/outbox/infrastructure/postgres-outbox.repository';
 import { PostgresTenantRepository } from '../src/modules/platform/infrastructure/postgres-tenant.repository';
@@ -29,6 +30,7 @@ describe('Fleet & Driver Eligibility PostgreSQL Integration', () => {
 
   const testDbName = `test_fleet_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   let testPool: Pool;
+  let appPool: Pool;
   let tenantService: TenantManagementService;
   let workforceService: WorkforceManagementService;
   let vehicleService: VehicleManagementService;
@@ -62,15 +64,17 @@ describe('Fleet & Driver Eligibility PostgreSQL Integration', () => {
       GRANT transport_rls_test TO CURRENT_USER;
     `);
 
+    appPool = await createRlsAppPool(testPool, baseConnectionString, testDbName);
+
     const tenantRepo = new PostgresTenantRepository();
     const outboxRepo = new PostgresOutboxRepository();
-    tenantService = new TenantManagementService(testPool, tenantRepo, outboxRepo);
+    tenantService = new TenantManagementService(appPool, tenantRepo, outboxRepo);
 
-    const workforceRepo = new PostgresWorkforceRepository(testPool);
-    workforceService = new WorkforceManagementService(testPool, workforceRepo, outboxRepo);
+    const workforceRepo = new PostgresWorkforceRepository(appPool);
+    workforceService = new WorkforceManagementService(appPool, workforceRepo, outboxRepo);
 
-    const vehicleRepo = new PostgresVehicleRepository(testPool);
-    vehicleService = new VehicleManagementService(testPool, vehicleRepo, workforceRepo, outboxRepo);
+    const vehicleRepo = new PostgresVehicleRepository(appPool);
+    vehicleService = new VehicleManagementService(appPool, vehicleRepo, workforceRepo, outboxRepo);
 
     // Setup tenants
     const tenantA = await tenantService.provisionTenant({
@@ -94,6 +98,9 @@ describe('Fleet & Driver Eligibility PostgreSQL Integration', () => {
   });
 
   afterAll(async () => {
+    if (appPool) {
+      await appPool.end();
+    }
     if (testPool) {
       await testPool.end();
     }

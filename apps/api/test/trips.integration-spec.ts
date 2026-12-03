@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { Pool } from 'pg';
+import { createRlsAppPool } from './helpers/rls-test-pool';
 import { MigrationRunner } from '../src/tooling/migration-runner';
 import { PostgresOutboxRepository } from '../src/modules/outbox/infrastructure/postgres-outbox.repository';
 import { PostgresTenantRepository } from '../src/modules/platform/infrastructure/postgres-tenant.repository';
@@ -33,6 +34,7 @@ describe('Trip Core, Segment Capacity & ConfirmTrip Guards PostgreSQL Integratio
 
   const testDbName = `test_trips_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   let testPool: Pool;
+  let appPool: Pool;
   let tenantService: TenantManagementService;
   let clientCompanyService: ClientCompanyManagementService;
   let workforceService: WorkforceManagementService;
@@ -83,22 +85,24 @@ describe('Trip Core, Segment Capacity & ConfirmTrip Guards PostgreSQL Integratio
     });
     await runner.run(realMigrationsDir);
 
+    appPool = await createRlsAppPool(testPool, baseConnectionString, testDbName);
+
     const tenantRepo = new PostgresTenantRepository();
     const outboxRepo = new PostgresOutboxRepository();
-    tenantService = new TenantManagementService(testPool, tenantRepo, outboxRepo);
+    tenantService = new TenantManagementService(appPool, tenantRepo, outboxRepo);
 
-    const clientCompanyRepo = new PostgresClientCompanyRepository(testPool);
-    clientCompanyService = new ClientCompanyManagementService(testPool, clientCompanyRepo, outboxRepo);
+    const clientCompanyRepo = new PostgresClientCompanyRepository(appPool);
+    clientCompanyService = new ClientCompanyManagementService(appPool, clientCompanyRepo, outboxRepo);
 
-    const workforceRepo = new PostgresWorkforceRepository(testPool);
-    workforceService = new WorkforceManagementService(testPool, workforceRepo, outboxRepo);
+    const workforceRepo = new PostgresWorkforceRepository(appPool);
+    workforceService = new WorkforceManagementService(appPool, workforceRepo, outboxRepo);
 
-    const vehicleRepo = new PostgresVehicleRepository(testPool);
-    vehicleService = new VehicleManagementService(testPool, vehicleRepo, workforceRepo, outboxRepo);
+    const vehicleRepo = new PostgresVehicleRepository(appPool);
+    vehicleService = new VehicleManagementService(appPool, vehicleRepo, workforceRepo, outboxRepo);
 
-    const tripRepo = new PostgresTripRepository(testPool);
+    const tripRepo = new PostgresTripRepository(appPool);
     tripService = new TripManagementService(
-      testPool,
+      appPool,
       tripRepo,
       clientCompanyRepo,
       workforceRepo,
@@ -182,6 +186,9 @@ describe('Trip Core, Segment Capacity & ConfirmTrip Guards PostgreSQL Integratio
   });
 
   afterAll(async () => {
+    if (appPool) {
+      await appPool.end();
+    }
     if (testPool) {
       await testPool.end();
     }

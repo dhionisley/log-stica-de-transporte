@@ -234,7 +234,7 @@ describe('Plans & Entitlements PostgreSQL Integration', () => {
     expect(upgraded.planCode).toBe('ENTERPRISE');
 
     const outboxRes = await testPool.query(
-      `SELECT event_type, payload FROM platform.outbox_events
+      `SELECT event_type, payload FROM integration.outbox_events
        WHERE tenant_id = $1 AND event_type = 'PlanChanged'
        ORDER BY aggregate_version DESC LIMIT 1`,
       [tenantAId],
@@ -246,6 +246,7 @@ describe('Plans & Entitlements PostgreSQL Integration', () => {
   it('enforces RLS isolation preventing Tenant A from accessing subscription of Tenant B', async () => {
     const client = await testPool.connect();
     try {
+      await client.query('BEGIN');
       await client.query('SET LOCAL ROLE transport_rls_test');
       await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantAId]);
 
@@ -254,6 +255,7 @@ describe('Plans & Entitlements PostgreSQL Integration', () => {
         [tenantBId],
       );
       expect(subRes.rows).toHaveLength(0);
+      await client.query('ROLLBACK');
     } finally {
       client.release();
     }

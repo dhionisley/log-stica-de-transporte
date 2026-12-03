@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { Pool } from 'pg';
+import { createRlsAppPool } from './helpers/rls-test-pool';
 import { MigrationRunner } from '../src/tooling/migration-runner';
 import { PostgresOutboxRepository } from '../src/modules/outbox/infrastructure/postgres-outbox.repository';
 import { PostgresTenantRepository } from '../src/modules/platform/infrastructure/postgres-tenant.repository';
@@ -36,6 +37,7 @@ describe('TransportRequests PostgreSQL Integration, Versioning & Review Invalida
 
   const testDbName = `test_tr_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   let testPool: Pool;
+  let appPool: Pool;
   let tenantService: TenantManagementService;
   let clientCompanyService: ClientCompanyManagementService;
   let workforceService: WorkforceManagementService;
@@ -71,22 +73,24 @@ describe('TransportRequests PostgreSQL Integration, Versioning & Review Invalida
     });
     await runner.run(realMigrationsDir);
 
+    appPool = await createRlsAppPool(testPool, baseConnectionString, testDbName);
+
     const tenantRepo = new PostgresTenantRepository();
     const outboxRepo = new PostgresOutboxRepository();
-    tenantService = new TenantManagementService(testPool, tenantRepo, outboxRepo);
+    tenantService = new TenantManagementService(appPool, tenantRepo, outboxRepo);
 
-    const clientCompanyRepo = new PostgresClientCompanyRepository(testPool);
-    clientCompanyService = new ClientCompanyManagementService(testPool, clientCompanyRepo, outboxRepo);
+    const clientCompanyRepo = new PostgresClientCompanyRepository(appPool);
+    clientCompanyService = new ClientCompanyManagementService(appPool, clientCompanyRepo, outboxRepo);
 
-    const workforceRepo = new PostgresWorkforceRepository(testPool);
-    workforceService = new WorkforceManagementService(testPool, workforceRepo, outboxRepo);
+    const workforceRepo = new PostgresWorkforceRepository(appPool);
+    workforceService = new WorkforceManagementService(appPool, workforceRepo, outboxRepo);
 
-    const locationRepo = new PostgresLocationRepository(testPool);
-    locationService = new LocationManagementService(testPool, locationRepo, clientCompanyRepo, outboxRepo);
+    const locationRepo = new PostgresLocationRepository(appPool);
+    locationService = new LocationManagementService(appPool, locationRepo, clientCompanyRepo, outboxRepo);
 
-    const requestRepo = new PostgresTransportRequestRepository(testPool);
+    const requestRepo = new PostgresTransportRequestRepository(appPool);
     requestService = new TransportRequestManagementService(
-      testPool,
+      appPool,
       requestRepo,
       clientCompanyRepo,
       workforceRepo,
@@ -154,6 +158,9 @@ describe('TransportRequests PostgreSQL Integration, Versioning & Review Invalida
   });
 
   afterAll(async () => {
+    if (appPool) {
+      await appPool.end();
+    }
     if (testPool) {
       await testPool.end();
     }

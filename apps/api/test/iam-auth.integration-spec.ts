@@ -358,6 +358,7 @@ describe('IAM Authentication, Sessions & MFA PostgreSQL Integration', () => {
 
     const client = await testPool.connect();
     try {
+      await client.query('BEGIN');
       await client.query('SET LOCAL ROLE transport_rls_test');
       await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantAId]);
 
@@ -374,6 +375,7 @@ describe('IAM Authentication, Sessions & MFA PostgreSQL Integration', () => {
         [tenantBId],
       );
       expect(sessionsRes.rows).toHaveLength(0);
+      await client.query('ROLLBACK');
     } finally {
       client.release();
     }

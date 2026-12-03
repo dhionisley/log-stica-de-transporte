@@ -91,31 +91,37 @@ export class AuthService {
   }
 
   async login(params: LoginParams): Promise<LoginResult> {
-    return this.withTransaction(params.tenantId, async (client) => {
+    let authError: Error | null = null;
+
+    const result = await this.withTransaction<LoginResult | null>(params.tenantId, async (client) => {
       const normalizedEmail = params.email.trim().toLowerCase();
 
       // 1. Busca usuário
       const user = await this.userRepo.findByEmail(client, params.tenantId, normalizedEmail);
       if (!user) {
         await this.auditLoginAttempt(client, params.tenantId, null, normalizedEmail, false, 'USER_NOT_FOUND');
-        throw new UnauthorizedException('Invalid credentials');
+        authError = new UnauthorizedException('Invalid credentials');
+        return null;
       }
 
       if (user.status !== 'ACTIVE') {
         await this.auditLoginAttempt(client, params.tenantId, user.id, normalizedEmail, false, `USER_STATUS_${user.status}`);
-        throw new ForbiddenException('User is not active');
+        authError = new ForbiddenException('User is not active');
+        return null;
       }
 
       // 2. Busca e valida credenciais de senha
       const credentials = await this.credentialsRepo.findByUserId(client, params.tenantId, user.id);
       if (!credentials) {
         await this.auditLoginAttempt(client, params.tenantId, user.id, normalizedEmail, false, 'NO_CREDENTIALS_SET');
-        throw new UnauthorizedException('Invalid credentials');
+        authError = new UnauthorizedException('Invalid credentials');
+        return null;
       }
 
       if (credentials.isLocked()) {
         await this.auditLoginAttempt(client, params.tenantId, user.id, normalizedEmail, false, 'ACCOUNT_LOCKED');
-        throw new UnauthorizedException('Account temporarily locked due to excessive failed attempts');
+        authError = new UnauthorizedException('Account temporarily locked due to excessive failed attempts');
+        return null;
       }
 
       const isValidPassword = await credentials.verifyPassword(params.password);
@@ -123,7 +129,8 @@ export class AuthService {
 
       if (!isValidPassword) {
         await this.auditLoginAttempt(client, params.tenantId, user.id, normalizedEmail, false, 'INVALID_PASSWORD');
-        throw new UnauthorizedException('Invalid credentials');
+        authError = new UnauthorizedException('Invalid credentials');
+        return null;
       }
 
       // 3. Determina se MFA é obrigatório
@@ -193,6 +200,12 @@ export class AuthService {
         },
       };
     });
+
+    if (authError) {
+      throw authError;
+    }
+
+    return result!;
   }
 
   async verifyMfaChallenge(
@@ -333,9 +346,22 @@ export class AuthService {
   }
 
   async refreshTokens(tenantId: string, refreshToken: string, email: string): Promise<TokenPair> {
-    return this.withTransaction(tenantId, async (client) => {
-      return this.sessionService.refreshTokens(client, tenantId, refreshToken, email);
+    let reuseError: Error | null = null;
+    const tokens = await this.withTransaction<TokenPair | null>(tenantId, async (client) => {
+      try {
+        return await this.sessionService.refreshTokens(client, tenantId, refreshToken, email);
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('token reuse detected')) {
+          reuseError = err;
+          return null;
+        }
+        throw err;
+      }
     });
+    if (reuseError) {
+      throw reuseError;
+    }
+    return tokens!;
   }
 
   async logout(tenantId: string, sessionId: string): Promise<void> {

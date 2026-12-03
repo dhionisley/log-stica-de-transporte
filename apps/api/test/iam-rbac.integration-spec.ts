@@ -245,7 +245,8 @@ describe('IAM & RBAC PostgreSQL Integration', () => {
     // 1. RLS: Sessão de Tenant A não deve listar o perfil de Tenant B
     const clientA = await testPool.connect();
     try {
-      await clientA.query(`SET ROLE transport_rls_test;`);
+      await clientA.query('BEGIN');
+      await clientA.query(`SET LOCAL ROLE transport_rls_test;`);
       await clientA.query(`SELECT set_config('app.tenant_id', $1, true);`, [tenantAId]);
 
       const rlsRes = await clientA.query(
@@ -253,8 +254,8 @@ describe('IAM & RBAC PostgreSQL Integration', () => {
         [profileB.id],
       );
       expect(rlsRes.rows).toHaveLength(0);
+      await clientA.query('ROLLBACK');
     } finally {
-      await clientA.query(`RESET ROLE;`);
       clientA.release();
     }
 

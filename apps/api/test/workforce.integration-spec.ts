@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { Pool } from 'pg';
+import { createRlsAppPool } from './helpers/rls-test-pool';
 import { MigrationRunner } from '../src/tooling/migration-runner';
 import { PostgresOutboxRepository } from '../src/modules/outbox/infrastructure/postgres-outbox.repository';
 import { PostgresTenantRepository } from '../src/modules/platform/infrastructure/postgres-tenant.repository';
@@ -28,6 +29,7 @@ describe('Workforce PostgreSQL Integration & Multi-Company Gate', () => {
 
   const testDbName = `test_workforce_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   let testPool: Pool;
+  let appPool: Pool;
   let tenantService: TenantManagementService;
   let clientCompanyService: ClientCompanyManagementService;
   let workforceRepo: PostgresWorkforceRepository;
@@ -64,15 +66,17 @@ describe('Workforce PostgreSQL Integration & Multi-Company Gate', () => {
       GRANT transport_rls_test TO CURRENT_USER;
     `);
 
+    appPool = await createRlsAppPool(testPool, baseConnectionString, testDbName);
+
     const tenantRepo = new PostgresTenantRepository();
     const outboxRepo = new PostgresOutboxRepository();
-    tenantService = new TenantManagementService(testPool, tenantRepo, outboxRepo);
+    tenantService = new TenantManagementService(appPool, tenantRepo, outboxRepo);
 
-    const clientCompanyRepo = new PostgresClientCompanyRepository(testPool);
-    clientCompanyService = new ClientCompanyManagementService(testPool, clientCompanyRepo, outboxRepo);
+    const clientCompanyRepo = new PostgresClientCompanyRepository(appPool);
+    clientCompanyService = new ClientCompanyManagementService(appPool, clientCompanyRepo, outboxRepo);
 
-    workforceRepo = new PostgresWorkforceRepository(testPool);
-    workforceService = new WorkforceManagementService(testPool, workforceRepo, outboxRepo);
+    workforceRepo = new PostgresWorkforceRepository(appPool);
+    workforceService = new WorkforceManagementService(appPool, workforceRepo, outboxRepo);
 
     // Provisiona Tenants
     const tA = await tenantService.provisionTenant({
@@ -98,12 +102,15 @@ describe('Workforce PostgreSQL Integration & Multi-Company Gate', () => {
     const comp2 = await clientCompanyService.create(tenantAId, {
       legalName: 'Farmacêutica Beta Ltda',
       commercialName: 'Farmacêutica Beta',
-      taxId: '22.333.444/0001-92',
+      taxId: '33.000.167/0001-01',
     });
     company2Id = comp2.id;
   });
 
   afterAll(async () => {
+    if (appPool) {
+      await appPool.end();
+    }
     if (testPool) {
       await testPool.end();
     }
@@ -214,7 +221,7 @@ describe('Workforce PostgreSQL Integration & Multi-Company Gate', () => {
   it('handles provisional authorizations with temporal lifecycle, outbox and audit records', async () => {
     const person = await workforceService.createPerson(tenantAId, {
       fullName: 'Roberto Silva',
-      documentRef: '222.333.444-55',
+      documentRef: '390.533.447-05',
     });
     const employee = await workforceService.createEmployee(tenantAId, {
       personId: person.id,

@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { Pool } from 'pg';
+import { createRlsAppPool } from './helpers/rls-test-pool';
 import { MigrationRunner } from '../src/tooling/migration-runner';
 import { PostgresOutboxRepository } from '../src/modules/outbox/infrastructure/postgres-outbox.repository';
 import { PostgresTenantRepository } from '../src/modules/platform/infrastructure/postgres-tenant.repository';
@@ -27,6 +28,7 @@ describe('ClientCompany PostgreSQL Integration', () => {
 
   const testDbName = `test_client_companies_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   let testPool: Pool;
+  let appPool: Pool;
   let tenantService: TenantManagementService;
   let clientCompanyRepo: PostgresClientCompanyRepository;
   let clientCompanyService: ClientCompanyManagementService;
@@ -35,7 +37,7 @@ describe('ClientCompany PostgreSQL Integration', () => {
   let tenantBId: string;
 
   const validCnpjA = '11.222.333/0001-81';
-  const validCnpjB = '22.333.444/0001-92';
+  const validCnpjB = '33.000.167/0001-01';
 
   beforeAll(async () => {
     await adminPool.query(`CREATE DATABASE ${testDbName}`);
@@ -60,12 +62,14 @@ describe('ClientCompany PostgreSQL Integration', () => {
       GRANT transport_rls_test TO CURRENT_USER;
     `);
 
+    appPool = await createRlsAppPool(testPool, baseConnectionString, testDbName);
+
     const tenantRepo = new PostgresTenantRepository();
     const outboxRepo = new PostgresOutboxRepository();
-    tenantService = new TenantManagementService(testPool, tenantRepo, outboxRepo);
+    tenantService = new TenantManagementService(appPool, tenantRepo, outboxRepo);
 
-    clientCompanyRepo = new PostgresClientCompanyRepository(testPool);
-    clientCompanyService = new ClientCompanyManagementService(testPool, clientCompanyRepo, outboxRepo);
+    clientCompanyRepo = new PostgresClientCompanyRepository(appPool);
+    clientCompanyService = new ClientCompanyManagementService(appPool, clientCompanyRepo, outboxRepo);
 
     const tA = await tenantService.provisionTenant({
       slug: `tenant-a-${Date.now()}`,
@@ -81,6 +85,9 @@ describe('ClientCompany PostgreSQL Integration', () => {
   });
 
   afterAll(async () => {
+    if (appPool) {
+      await appPool.end();
+    }
     if (testPool) {
       await testPool.end();
     }
@@ -198,7 +205,7 @@ describe('ClientCompany PostgreSQL Integration', () => {
     const company = await clientCompanyService.create(tenantAId, {
       legalName: 'Gama Alimentos S/A',
       commercialName: 'Gama Food',
-      taxId: '33.444.555/0001-03',
+      taxId: '00.000.000/0001-91',
     });
 
     const blocked = await clientCompanyService.changeStatus(tenantAId, company.id, {

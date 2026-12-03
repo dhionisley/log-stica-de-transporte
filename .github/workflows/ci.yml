@@ -54,10 +54,16 @@ jobs:
           pnpm test:integration 2>&1 | tee test-output.txt
           EXIT_CODE=${PIPESTATUS[0]}
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== FAILED SUITES ==="
-            (grep "^FAIL " test-output.txt; grep -E "● |error:|Error:|Expected:|Received:" test-output.txt) | head -n 40 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
+            node -e '
+              const fs = require("fs");
+              const txt = fs.readFileSync("test-output.txt", "utf8");
+              const blocks = txt.split(/(?=^FAIL )/m).filter((b) => b.startsWith("FAIL "));
+              for (const b of blocks.slice(0, 9)) {
+                const lines = b.split(/\r?\n/).filter((l) => /^(FAIL |  ● |    error:|    Error:|    Expected:|    Received:|      at )/.test(l)).slice(0, 12);
+                const msg = lines.join("%0A").replace(/%/g, "%25").replace(/%250A/g, "%0A");
+                console.log("::error::" + msg);
+              }
+            '
           fi
           exit $EXIT_CODE
       - name: Salvar logs de teste

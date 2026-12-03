@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { Pool } from 'pg';
+import { createRlsAppPool } from './helpers/rls-test-pool';
 import { MigrationRunner } from '../src/tooling/migration-runner';
 import { PostgresOutboxRepository } from '../src/modules/outbox/infrastructure/postgres-outbox.repository';
 import { PostgresTenantRepository } from '../src/modules/platform/infrastructure/postgres-tenant.repository';
@@ -29,6 +30,7 @@ describe('Service Locations & Geofences PostgreSQL PostGIS Integration', () => {
 
   const testDbName = `test_loc_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   let testPool: Pool;
+  let appPool: Pool;
   let tenantService: TenantManagementService;
   let clientCompanyService: ClientCompanyManagementService;
   let locationService: LocationManagementService;
@@ -72,15 +74,17 @@ describe('Service Locations & Geofences PostgreSQL PostGIS Integration', () => {
       GRANT transport_rls_test TO CURRENT_USER;
     `);
 
+    appPool = await createRlsAppPool(testPool, baseConnectionString, testDbName);
+
     const tenantRepo = new PostgresTenantRepository();
     const outboxRepo = new PostgresOutboxRepository();
-    tenantService = new TenantManagementService(testPool, tenantRepo, outboxRepo);
+    tenantService = new TenantManagementService(appPool, tenantRepo, outboxRepo);
 
-    const clientCompanyRepo = new PostgresClientCompanyRepository(testPool);
-    clientCompanyService = new ClientCompanyManagementService(testPool, clientCompanyRepo, outboxRepo);
+    const clientCompanyRepo = new PostgresClientCompanyRepository(appPool);
+    clientCompanyService = new ClientCompanyManagementService(appPool, clientCompanyRepo, outboxRepo);
 
-    const locationRepo = new PostgresLocationRepository(testPool);
-    locationService = new LocationManagementService(testPool, locationRepo, clientCompanyRepo, outboxRepo);
+    const locationRepo = new PostgresLocationRepository(appPool);
+    locationService = new LocationManagementService(appPool, locationRepo, clientCompanyRepo, outboxRepo);
 
     // Setup tenants
     const tenantA = await tenantService.provisionTenant({
@@ -105,6 +109,9 @@ describe('Service Locations & Geofences PostgreSQL PostGIS Integration', () => {
   });
 
   afterAll(async () => {
+    if (appPool) {
+      await appPool.end();
+    }
     if (testPool) {
       await testPool.end();
     }
