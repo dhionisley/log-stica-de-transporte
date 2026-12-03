@@ -251,7 +251,7 @@ describe('TransportRequests PostgreSQL Integration, Versioning & Review Invalida
 
     // 8. Outbox e Auditoria gravados
     const outboxRes = await testPool.query<{ event_type: string }>(
-      `SELECT event_type FROM integration.outbox_events WHERE aggregate_id = $1 ORDER BY created_at ASC`,
+      `SELECT event_type FROM integration.outbox_events WHERE aggregate_id = $1 ORDER BY occurred_at ASC`,
       [created.id],
     );
     const eventTypes = outboxRes.rows.map((r) => r.event_type);
