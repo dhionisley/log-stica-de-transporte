@@ -305,6 +305,15 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 4e85001): quality, integration (migrations 0001 a 0015 em banco limpo, 16/16 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M5 (Boarding + Dropoff + No-Show + Offline Sync) 100% concluído e arquivado.
 
+## Tracking Sessions & Dedicated Position Ingestion (M6 Incremento 1)
+
+- migration 0016_tracking_sessions_and_positions.sql adicionada criando schema `tracking` com tabelas `tracking.operational_tracking_sessions`, `tracking.position_events` (PostGIS `geography(Point,4326)`, deduplicação idempotente por `(tenant_id, position_id)`) e `tracking.current_positions` protegidas por RLS (app.tenant_id) e seed RBAC (`tracking:read`, `tracking:ingest`, `tracking:session:manage`, `tracking:passenger:read`);
+- guard LGPD de sessão operacional: sessões só podem ser abertas para `Trip` (`CONFIRMED`/`IN_PROGRESS`) ou `WorkService` ativo, rejeitando ingestão fora de sessão ativa com `TRACKING_CONTEXT_NOT_ACTIVE`;
+- ingestão dedicada de telemetria GPS em lote (`POST /tracking/positions`) atualizando `tracking.current_positions` por `recorded_at_device` sem emitir spam de GPS bruto no `integration.outbox_events`;
+- gate rigoroso de visibilidade do passageiro (`GET /tracking/passenger/current-vehicle`): valida vínculo ativo do funcionário na `Trip` e bloqueia visualização de qualquer outro veículo com `PASSENGER_VEHICLE_VISIBILITY_DENIED` (HTTP 403);
+- 23 suítes e 167 testes unitários locais + 17 suítes completas de integração PostgreSQL/PostGIS aprovadas;
+- CI remoto verificado em 2026-12-03 no GitHub Actions (commit 39b18a1): quality, integration (migrations 0001 a 0016 em banco limpo, 17/17 suítes com RLS real) e security todos aprovados com 100% de sucesso.
+
 
 
 
