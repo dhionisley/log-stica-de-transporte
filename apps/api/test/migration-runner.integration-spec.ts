@@ -148,6 +148,10 @@ describe('MigrationRunner Integration', () => {
     expect(transportTableNames).toContain('driver_assignments');
     expect(transportTableNames).toContain('vehicle_assignments');
     expect(transportTableNames).toContain('trip_segment_capacity');
+    expect(transportTableNames).toContain('planning_snapshots');
+    expect(transportTableNames).toContain('route_plans');
+    expect(transportTableNames).toContain('optimization_recommendations');
+    expect(transportTableNames).toContain('recommendation_applications');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
