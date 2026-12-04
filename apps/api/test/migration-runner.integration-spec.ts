@@ -130,6 +130,10 @@ describe('MigrationRunner Integration', () => {
     expect(fleetTableNames).toContain('vehicle_handovers');
     expect(fleetTableNames).toContain('handover_records');
     expect(fleetTableNames).toContain('handover_divergences');
+    expect(fleetTableNames).toContain('refuelings');
+    expect(fleetTableNames).toContain('maintenance_plans');
+    expect(fleetTableNames).toContain('maintenance_events');
+    expect(fleetTableNames).toContain('document_alert_policies');
 
     const serviceTablesRes = await testPool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'service'`,
