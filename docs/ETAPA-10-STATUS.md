@@ -340,6 +340,16 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - 26 suítes e 174 testes unitários locais + 20 suítes completas de integração PostgreSQL/PostGIS aprovadas;
 - CI remoto verificado em 2026-12-03 no GitHub Actions (commit 20671f6): quality, integration (migrations 0001 a 0019 em banco limpo, 20/20 suítes com RLS real) e security todos aprovados com 100% de sucesso.
 
+## Fleet Refueling, Maintenance & Document Compliance Expiry (M8 Incremento 2 — Fechamento do Milestone M8)
+
+- migration 0020_fleet_refueling_maintenance_compliance.sql adicionada com tabelas `fleet.refuelings` (`numeric(12,3)` litros, `numeric(19,4)` valor, `odometer_anomaly`), `fleet.maintenance_plans`, `fleet.maintenance_events` e `fleet.document_alert_policies` protegidas por RLS (app.tenant_id), FKs compostas tenant-aware e seed RBAC (`fleet_ops:refuel`, `fleet_ops:maintenance`, `fleet_ops:compliance`);
+- registro de abastecimentos com detecção de regressão de odômetro (`FLAGGED` + `odometerAnomaly: true`) sem regredir `fleet.vehicles.odometer_km`;
+- gestão de planos/eventos de manutenção preventiva e corretiva com transição operacional (`IN_MAINTENANCE` ↔ `AVAILABLE`) e projeção exata de custos de frota usando inteiros escalados (`BigInt`) sem erro de ponto flutuante;
+- motor configurável de vencimento documental (`VALID` → `EXPIRING` → `EXPIRED`) com auto-bloqueio de veículos com documento obrigatório vencido (`OUT_OF_SERVICE`) e sinalização de viagens futuras impactadas (`VehicleDocumentExpiredBlocked`);
+- 27 suítes e 176 testes unitários locais + 21 suítes completas de integração PostgreSQL/PostGIS aprovadas;
+- CI remoto verificado em 2026-12-04 no GitHub Actions (commit 9884c9a): quality, integration (migrations 0001 a 0020 em banco limpo, 21/21 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M8 (Fleet Operations) 100% concluído e arquivado.
+
 
 
 
