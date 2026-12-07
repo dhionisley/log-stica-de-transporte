@@ -350,6 +350,24 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-04 no GitHub Actions (commit 9884c9a): quality, integration (migrations 0001 a 0020 em banco limpo, 21/21 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M8 (Fleet Operations) 100% concluído e arquivado.
 
+## Safety Occurrences & Emergency SOS (M9 Incremento 1)
+
+- migration 0021_safety_occurrences_and_sos.sql adicionada criando o schema `safety` com tabelas `safety.occurrences`, `safety.occurrence_evidence`, `safety.occurrence_actions`, `safety.emergencies` (`UNIQUE (tenant_id, client_event_id)` para deduplicação idempotente de SOS), `safety.emergency_passenger_snapshot` e `safety.emergency_actions` protegidas por RLS (app.tenant_id), FKs compostas tenant-aware e seed RBAC (`safety:read`, `safety:occurrence:write`, `safety:sos:trigger`, `safety:sos:manage`);
+- protocolo operacional de ocorrências (`OPEN` → `UNDER_REVIEW` → `ACTION_TAKEN` → `CLOSED`) com anexação de evidências e registro append-only de ações operacionais;
+- protocolo crítico de emergência SOS (`TRIGGERED` → `ACKNOWLEDGED` → `RESPONDING` → `CONTAINED` → `RESOLVED` → `CLOSED`), com captura imutável de snapshot dos passageiros embarcados/alocados no momento do acionamento, alerta imediato `CRITICAL` no CCO (`tracking.operational_alerts`), isolamento de contexto no Outbox e auditoria imutável em `audit.audit_records`;
+- 28 suítes e 178 testes unitários locais + 22 suítes completas de integração PostgreSQL/PostGIS aprovadas (`safety.spec.ts` e `safety.integration-spec.ts`).
+
+## Breakdown Contingency & Replanning (M9 Incremento 2 — Fechamento do Milestone M9)
+
+- migration 0022_safety_breakdown_contingency.sql adicionada com tabela `safety.contingency_plans` (ciclo `RECOMMENDED` → `APPROVED` → `EXECUTED` / `REJECTED`, concorrência otimista, FKs compostas tenant-aware, RLS obrigatório e seed RBAC `safety:contingency:manage`);
+- motor determinístico de recomendação de contingência de pane (`computeBreakdownRecommendation`) avaliando veículos elegíveis disponíveis por best-fit (`REPLACE_VEHICLE`), divisão de viagem (`SPLIT_TRIP`) ou escalonamento manual (`MANUAL_INTERVENTION`);
+- execução estritamente human-in-the-loop: bloqueio de execução sem aprovação explícita (`CONTINGENCY_NOT_APPROVED`), registro append-only de substituição de veículo (`vehicle_assignments` com encerramento `REPLACED` do veículo avariado + novo intervalo ativo do substituto), bloqueio operacional do veículo avariado (`OUT_OF_SERVICE`), publicação atômica no Outbox (`BreakdownContingencyRecommended`, `BreakdownContingencyApproved`, `BreakdownContingencyExecuted`) e auditoria em `audit.audit_records`;
+- atualização preventiva de `apps/api/test/helpers/rls-test-pool.ts` incluindo `safety`, `billing`, `fiscal`, `notifications` e `reporting` nas concessões da role não-privilegiada `transport_app` (`NOSUPERUSER NOBYPASSRLS`);
+- 29 suítes e 180 testes unitários locais + 23 suítes completas de integração PostgreSQL/PostGIS com RLS real aprovadas (`contingency.spec.ts`, `contingency.integration-spec.ts`, `migration-runner.integration-spec.ts`);
+- CI remoto verificado em 2026-12-07 no GitHub Actions (commit c808fcc, Run ID 47904684383): quality, integration (migrations 0001 a 0022 em banco limpo, 23/23 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M9 (Safety, Occurrences, Emergency SOS & Breakdown Contingency) 100% concluído e arquivado (10 de 15 marcos concluídos — ~67% da Etapa 10).
+
+
 
 
 
