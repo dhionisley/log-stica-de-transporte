@@ -48,5 +48,7 @@ export async function createRlsAppPool(
   url.username = APP_ROLE;
   url.password = APP_PASS;
   url.pathname = `/${dbName}`;
-  return new Pool({ connectionString: url.toString() });
+  const pool = new Pool({ connectionString: url.toString(), max: 5 });
+  pool.on('error', () => undefined);
+  return pool;
 }

@@ -32,8 +32,10 @@ describe('Optimization Policies & Travel-Time Matrix PostgreSQL Integration (M10
   let tenantBId: string;
 
   beforeAll(async () => {
+    adminPool.on('error', () => undefined);
     await adminPool.query(`CREATE DATABASE ${testDbName}`);
-    testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName) });
+    testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName), max: 5 });
+    testPool.on('error', () => undefined);
 
     const runner = new MigrationRunner(testPool, {
       log: () => undefined,

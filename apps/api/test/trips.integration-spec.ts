@@ -75,8 +75,10 @@ describe('Trip Core, Segment Capacity & ConfirmTrip Guards PostgreSQL Integratio
   ];
 
   beforeAll(async () => {
+    adminPool.on('error', () => undefined);
     await adminPool.query(`CREATE DATABASE ${testDbName}`);
-    testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName) });
+    testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName), max: 5 });
+    testPool.on('error', () => undefined);
 
     const runner = new MigrationRunner(testPool, {
       log: () => undefined,
