@@ -191,6 +191,17 @@ describe('MigrationRunner Integration', () => {
     expect(trackingTableNames).toContain('current_positions');
     expect(trackingTableNames).toContain('operational_alerts');
     expect(trackingTableNames).toContain('retention_policies');
+
+    const safetyTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'safety'`,
+    );
+    const safetyTableNames = safetyTablesRes.rows.map((r) => r.table_name);
+    expect(safetyTableNames).toContain('occurrences');
+    expect(safetyTableNames).toContain('occurrence_evidence');
+    expect(safetyTableNames).toContain('occurrence_actions');
+    expect(safetyTableNames).toContain('emergencies');
+    expect(safetyTableNames).toContain('emergency_passenger_snapshot');
+    expect(safetyTableNames).toContain('emergency_actions');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
