@@ -202,6 +202,7 @@ describe('MigrationRunner Integration', () => {
     expect(safetyTableNames).toContain('emergencies');
     expect(safetyTableNames).toContain('emergency_passenger_snapshot');
     expect(safetyTableNames).toContain('emergency_actions');
+    expect(safetyTableNames).toContain('contingency_plans');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {

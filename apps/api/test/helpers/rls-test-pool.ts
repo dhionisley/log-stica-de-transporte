@@ -28,7 +28,9 @@ export async function createRlsAppPool(
      FROM information_schema.schemata
      WHERE schema_name IN (
        'public', 'platform', 'iam', 'crm', 'workforce',
-       'fleet', 'service', 'transport', 'tracking', 'audit', 'integration'
+       'fleet', 'service', 'transport', 'tracking', 'safety',
+       'billing', 'fiscal', 'notifications', 'reporting',
+       'audit', 'integration'
      )`,
   );
 
