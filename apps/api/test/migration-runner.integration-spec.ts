@@ -165,6 +165,9 @@ describe('MigrationRunner Integration', () => {
     expect(transportTableNames).toContain('route_plans');
     expect(transportTableNames).toContain('optimization_recommendations');
     expect(transportTableNames).toContain('recommendation_applications');
+    expect(transportTableNames).toContain('optimization_policies');
+    expect(transportTableNames).toContain('travel_time_matrices');
+    expect(transportTableNames).toContain('optimization_runs');
     expect(transportTableNames).toContain('boardings');
     expect(transportTableNames).toContain('boarding_events');
     expect(transportTableNames).toContain('boarding_disputes');

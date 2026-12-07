@@ -50,6 +50,8 @@ interface RecommendationRow {
   id: string;
   tenant_id: string;
   planning_snapshot_id: string;
+  optimization_run_id: string | null;
+  policy_version: number | null;
   trip_id: string | null;
   algorithm_name: string;
   algorithm_version: string;
@@ -57,6 +59,8 @@ interface RecommendationRow {
   valid_until: Date | null;
   impact: Record<string, unknown> | string;
   proposal: Record<string, unknown> | string;
+  data_quality: Record<string, unknown> | string | null;
+  confidence: string | number | null;
   explanation: string | null;
   reviewed_by: string | null;
   reviewed_at: Date | null;
@@ -242,18 +246,22 @@ export class PostgresPlanningRepository implements IPlanningRepository {
     if (existing.rows.length === 0) {
       await runner.query(
         `INSERT INTO transport.optimization_recommendations (
-           id, tenant_id, planning_snapshot_id, trip_id, algorithm_name, algorithm_version,
-           status, valid_until, impact, proposal, explanation,
+           id, tenant_id, planning_snapshot_id, optimization_run_id, policy_version,
+           trip_id, algorithm_name, algorithm_version,
+           status, valid_until, impact, proposal, data_quality, confidence, explanation,
            reviewed_by, reviewed_at, review_reason, version, created_at, updated_at
          ) VALUES (
-           $1, $2, $3, $4, $5, $6,
-           $7, $8, $9::jsonb, $10::jsonb, $11,
-           $12, $13, $14, $15, $16, $17
+           $1, $2, $3, $4, $5,
+           $6, $7, $8,
+           $9, $10, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15,
+           $16, $17, $18, $19, $20, $21
          )`,
         [
           rec.id,
           rec.tenantId,
           rec.planningSnapshotId,
+          rec.optimizationRunId ?? null,
+          rec.policyVersion ?? null,
           rec.tripId ?? null,
           rec.algorithmName,
           rec.algorithmVersion,
@@ -261,6 +269,8 @@ export class PostgresPlanningRepository implements IPlanningRepository {
           rec.validUntil ?? null,
           JSON.stringify(rec.impact),
           JSON.stringify(rec.proposal),
+          JSON.stringify(rec.dataQuality ?? {}),
+          rec.confidence ?? null,
           rec.explanation ?? null,
           rec.reviewedBy ?? null,
           rec.reviewedAt ?? null,
@@ -307,8 +317,9 @@ export class PostgresPlanningRepository implements IPlanningRepository {
   ): Promise<OptimizationRecommendation | null> {
     const runner = this.getRunner(client);
     const res = await runner.query<RecommendationRow>(
-      `SELECT id, tenant_id, planning_snapshot_id, trip_id, algorithm_name, algorithm_version,
-              status, valid_until, impact, proposal, explanation,
+      `SELECT id, tenant_id, planning_snapshot_id, optimization_run_id, policy_version,
+              trip_id, algorithm_name, algorithm_version,
+              status, valid_until, impact, proposal, data_quality, confidence, explanation,
               reviewed_by, reviewed_at, review_reason, version, created_at, updated_at
        FROM transport.optimization_recommendations
        WHERE id = $1`,
@@ -348,8 +359,9 @@ export class PostgresPlanningRepository implements IPlanningRepository {
     const offset = filter?.offset ?? 0;
 
     const rowsRes = await runner.query<RecommendationRow>(
-      `SELECT id, tenant_id, planning_snapshot_id, trip_id, algorithm_name, algorithm_version,
-              status, valid_until, impact, proposal, explanation,
+      `SELECT id, tenant_id, planning_snapshot_id, optimization_run_id, policy_version,
+              trip_id, algorithm_name, algorithm_version,
+              status, valid_until, impact, proposal, data_quality, confidence, explanation,
               reviewed_by, reviewed_at, review_reason, version, created_at, updated_at
        FROM transport.optimization_recommendations
        ${whereClause}
@@ -454,6 +466,8 @@ export class PostgresPlanningRepository implements IPlanningRepository {
       id: row.id,
       tenantId: row.tenant_id,
       planningSnapshotId: row.planning_snapshot_id,
+      optimizationRunId: row.optimization_run_id ?? undefined,
+      policyVersion: row.policy_version !== null ? Number(row.policy_version) : undefined,
       tripId: row.trip_id ?? undefined,
       algorithmName: row.algorithm_name,
       algorithmVersion: row.algorithm_version,
@@ -461,6 +475,13 @@ export class PostgresPlanningRepository implements IPlanningRepository {
       validUntil: row.valid_until ? new Date(row.valid_until) : undefined,
       impact: typeof row.impact === 'string' ? JSON.parse(row.impact) : (row.impact ?? {}),
       proposal: typeof row.proposal === 'string' ? JSON.parse(row.proposal) : (row.proposal ?? {}),
+      dataQuality:
+        row.data_quality !== null
+          ? typeof row.data_quality === 'string'
+            ? JSON.parse(row.data_quality)
+            : row.data_quality
+          : undefined,
+      confidence: row.confidence !== null ? Number(row.confidence) : undefined,
       explanation: row.explanation ?? undefined,
       reviewedBy: row.reviewed_by ?? undefined,
       reviewedAt: row.reviewed_at ? new Date(row.reviewed_at) : undefined,

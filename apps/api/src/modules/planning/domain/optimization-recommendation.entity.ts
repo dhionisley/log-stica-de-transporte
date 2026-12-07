@@ -9,6 +9,8 @@ export interface OptimizationRecommendationProps {
   id: string;
   tenantId: string;
   planningSnapshotId: string;
+  optimizationRunId?: string;
+  policyVersion?: number;
   tripId?: string;
   algorithmName: string;
   algorithmVersion: string;
@@ -16,6 +18,8 @@ export interface OptimizationRecommendationProps {
   validUntil?: Date;
   impact: Record<string, unknown>;
   proposal: Record<string, unknown>;
+  dataQuality?: Record<string, unknown>;
+  confidence?: number;
   explanation?: string;
   reviewedBy?: string;
   reviewedAt?: Date;
@@ -32,12 +36,16 @@ export class OptimizationRecommendation {
     id?: string;
     tenantId: string;
     planningSnapshotId: string;
+    optimizationRunId?: string;
+    policyVersion?: number;
     tripId?: string;
     algorithmName: string;
     algorithmVersion: string;
     validUntil?: Date;
     impact: Record<string, unknown>;
     proposal: Record<string, unknown>;
+    dataQuality?: Record<string, unknown>;
+    confidence?: number;
     explanation?: string;
     now?: Date;
   }): OptimizationRecommendation {
@@ -49,6 +57,8 @@ export class OptimizationRecommendation {
       id: props.id ?? randomUUID(),
       tenantId: props.tenantId,
       planningSnapshotId: props.planningSnapshotId,
+      optimizationRunId: props.optimizationRunId,
+      policyVersion: props.policyVersion,
       tripId: props.tripId,
       algorithmName: props.algorithmName,
       algorithmVersion: props.algorithmVersion,
@@ -56,6 +66,8 @@ export class OptimizationRecommendation {
       validUntil: props.validUntil,
       impact: { ...props.impact },
       proposal: { ...props.proposal },
+      dataQuality: props.dataQuality ? { ...props.dataQuality } : undefined,
+      confidence: props.confidence,
       explanation: props.explanation,
       version: 1,
       createdAt: now,
@@ -77,6 +89,22 @@ export class OptimizationRecommendation {
 
   get planningSnapshotId(): string {
     return this.props.planningSnapshotId;
+  }
+
+  get optimizationRunId(): string | undefined {
+    return this.props.optimizationRunId;
+  }
+
+  get policyVersion(): number | undefined {
+    return this.props.policyVersion;
+  }
+
+  get dataQuality(): Record<string, unknown> | undefined {
+    return this.props.dataQuality ? { ...this.props.dataQuality } : undefined;
+  }
+
+  get confidence(): number | undefined {
+    return this.props.confidence;
   }
 
   get tripId(): string | undefined {
