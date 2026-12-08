@@ -1,0 +1,6 @@
+# Tasks: Hardening, Mandatory E2E Suite, Global RLS Audit & Pilot Readiness (M14)
+
+- [x] 1. Implementar `SlidingWindowRateLimiter` (com isolamento de prioridade para `SOS_CRITICAL`) e `PilotTelemetryService` (SLI p50/p95/p99 + contadores de segurança/operação sem alta cardinalidade) em `apps/api/src/common/hardening/` e expor `GET /health/sli` no `HealthController`.
+- [x] 2. Criar runbooks operacionais e checklist de entrada em piloto em `docs/runbooks/`: `INCIDENT-AND-SOS-RUNBOOK.md`, `DR-BACKUP-RESTORE-RUNBOOK.md` e `PILOT-READINESS-CHECKLIST.md`, além da migration de hardening global `0028_pilot_rls_force_hardening.sql`.
+- [x] 3. Implementar testes unitários (`pilot-hardening.spec.ts`) e suíte completa de integração/E2E (`pilot-e2e-hardening.integration-spec.ts`) cobrindo auditoria global de RLS em todas as tabelas com `tenant_id`, burst concorrente de 20 SOS, fluxo E2E operacional → otimização → faturamento → fiscal → PIX → reporting/portabilidade e restore drill.
+- [x] 4. Validar localmente (`tsc --noEmit`, `lint:api`, `build:api`, `test:api`, `lint:web`, `build:web`, `openspec validate --strict`), commitar, validar CI remoto 100% verde (30/30 suítes com RLS real) e arquivar M14 fechando 100% da Etapa 10 (15/15 marcos).
