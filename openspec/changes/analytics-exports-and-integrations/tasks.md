@@ -1,0 +1,7 @@
+# Tasks: Analytics Projections, Scoped Exports, Public API v1 & Signed Outbound Webhooks (M13)
+
+- [x] 1. Criar migration `infrastructure/migrations/0027_reporting_exports_and_public_integrations.sql` (`reporting.daily_operational_kpis`, `reporting.financial_kpi_snapshots`, `reporting.export_jobs`, `integration.api_keys`, `integration.webhook_subscriptions`, `integration.webhook_deliveries`, `integration.notification_intents`, RLS estrito, seed RBAC) e atualizar `apps/api/test/migration-runner.integration-spec.ts`.
+- [x] 2. Implementar domínio puro em `apps/api/src/modules/integrations-reporting/domain/`: `integrations-reporting.utils.ts` (anti-CSV-injection + SHA-256 + HMAC-SHA256 + backoff exponencial + API key hash) e `webhook-dispatcher.port.ts`.
+- [x] 3. Implementar `ReportingService`, `PublicIntegrationsService`, controllers (`ReportingController`, `PublicApiV1Controller`, `WebhooksIntegrationsController`) e `IntegrationsReportingModule`, registrando em `AppModule`.
+- [x] 4. Implementar testes unitários (`integrations-reporting.spec.ts`) e testes de integração PostgreSQL com RLS real (`integrations-reporting.integration-spec.ts`) cobrindo todos os gates de M13.
+- [x] 5. Validar localmente (`tsc --noEmit`, `lint:api`, `build:api`, `test:api`, `lint:web`, `build:web`, `openspec validate --strict`), commitar, validar CI remoto 100% verde (29/29 suítes com RLS real) e arquivar M13.

@@ -20,6 +20,7 @@ import { OperationsCenterModule } from './modules/operations-center/operations-c
 import { FleetOperationsModule } from './modules/fleet-operations/fleet-operations.module';
 import { SafetyModule } from './modules/safety/safety.module';
 import { BillingModule } from './modules/billing/billing.module';
+import { IntegrationsReportingModule } from './modules/integrations-reporting/integrations-reporting.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 
@@ -45,6 +46,7 @@ import { OutboxModule } from './modules/outbox/outbox.module';
     FleetOperationsModule,
     SafetyModule,
     BillingModule,
+    IntegrationsReportingModule,
     AuditModule,
     OutboxModule,
   ],

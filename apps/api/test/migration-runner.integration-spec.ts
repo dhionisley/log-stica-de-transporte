@@ -189,6 +189,10 @@ describe('MigrationRunner Integration', () => {
     expect(integrationTableNames).toContain('inbox_messages');
     expect(integrationTableNames).toContain('mobile_devices');
     expect(integrationTableNames).toContain('mobile_commands');
+    expect(integrationTableNames).toContain('api_keys');
+    expect(integrationTableNames).toContain('webhook_subscriptions');
+    expect(integrationTableNames).toContain('webhook_deliveries');
+    expect(integrationTableNames).toContain('notification_intents');
 
     const trackingTablesRes = await testPool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'tracking'`,
@@ -234,6 +238,14 @@ describe('MigrationRunner Integration', () => {
     );
     const fiscalTableNames = fiscalTablesRes.rows.map((r) => r.table_name);
     expect(fiscalTableNames).toContain('fiscal_documents');
+
+    const reportingTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'reporting'`,
+    );
+    const reportingTableNames = reportingTablesRes.rows.map((r) => r.table_name);
+    expect(reportingTableNames).toContain('daily_operational_kpis');
+    expect(reportingTableNames).toContain('financial_kpi_snapshots');
+    expect(reportingTableNames).toContain('export_jobs');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
