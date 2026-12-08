@@ -29,6 +29,7 @@ function getDbUrlForDatabase(dbName: string): string {
 
 describe('Planning, RoutePlans & Human-in-the-Loop Recommendations PostgreSQL Integration', () => {
   const adminPool = new Pool({ connectionString: baseConnectionString });
+  adminPool.on('error', () => undefined);
   const realMigrationsDir = path.resolve(__dirname, '../../../infrastructure/migrations');
 
   const testDbName = `test_plan_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
@@ -66,6 +67,7 @@ describe('Planning, RoutePlans & Human-in-the-Loop Recommendations PostgreSQL In
   beforeAll(async () => {
     await adminPool.query(`CREATE DATABASE ${testDbName}`);
     testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName) });
+    testPool.on('error', () => undefined);
 
     const runner = new MigrationRunner(testPool, {
       log: () => undefined,

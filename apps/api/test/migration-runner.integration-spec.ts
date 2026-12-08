@@ -19,6 +19,7 @@ function getDbUrlForDatabase(dbName: string): string {
 
 describe('MigrationRunner Integration', () => {
   const adminPool = new Pool({ connectionString: baseConnectionString });
+  adminPool.on('error', () => undefined);
   const realMigrationsDir = path.resolve(
     __dirname,
     '../../../infrastructure/migrations',
@@ -30,6 +31,7 @@ describe('MigrationRunner Integration', () => {
   beforeAll(async () => {
     await adminPool.query(`CREATE DATABASE ${testDbName}`);
     testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName) });
+    testPool.on('error', () => undefined);
   });
 
   afterAll(async () => {

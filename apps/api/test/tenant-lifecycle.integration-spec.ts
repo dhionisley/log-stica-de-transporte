@@ -17,6 +17,7 @@ function getDbUrlForDatabase(dbName: string): string {
 
 describe('Tenant Lifecycle PostgreSQL Integration', () => {
   const adminPool = new Pool({ connectionString: baseConnectionString });
+  adminPool.on('error', () => undefined);
   const realMigrationsDir = path.resolve(__dirname, '../../../infrastructure/migrations');
 
   const testDbName = `test_tenant_lifecycle_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
@@ -28,6 +29,7 @@ describe('Tenant Lifecycle PostgreSQL Integration', () => {
   beforeAll(async () => {
     await adminPool.query(`CREATE DATABASE ${testDbName}`);
     testPool = new Pool({ connectionString: getDbUrlForDatabase(testDbName) });
+    testPool.on('error', () => undefined);
 
     // Aplica todas as migrations (0001 e 0002) no banco limpo
     const runner = new MigrationRunner(testPool, {
