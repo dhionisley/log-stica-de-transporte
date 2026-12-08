@@ -398,6 +398,14 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-08 no GitHub Actions (commit 4b145a1, Run ID 48165438408): quality, integration (migrations 0001 a 0026 em banco limpo, 28/28 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M12 (Fiscal + Payments) 100% concluído e arquivado (13 de 15 marcos concluídos — ~87% da Etapa 10).
 
+## Analytics Projections, Scoped Exports, Public API v1 & Signed Outbound Webhooks (Fechamento do Milestone M13)
+
+- migration 0027_reporting_exports_and_public_integrations.sql adicionada criando o schema `reporting` (`reporting.daily_operational_kpis`, `reporting.financial_kpi_snapshots`, `reporting.export_jobs`) e expandindo o schema `integration` (`integration.api_keys`, `integration.webhook_subscriptions`, `integration.webhook_deliveries` com `UNIQUE (tenant_id, subscription_id, event_id)`, `integration.notification_intents`), todas com RLS estrito (`FORCE ROW LEVEL SECURITY`), FKs compostas tenant-aware e seed RBAC;
+- módulo `IntegrationsReportingModule` registrado em `AppModule` com projeções materializadas separadas das consultas operacionais (`ReportingService`), exportações CSV anti-formula-injection e escopadas por `client_company_id` (`EXPORT_SCOPE_DENIED`), portabilidade LGPD por tenant com checksum SHA-256, API Pública v1 autenticada por chaves SHA-256 com escopo e revogação (`PublicApiV1Controller`) e webhooks de saída assinados HMAC-SHA256 com backoff exponencial até `DEAD_LETTER` e deduplicação idempotente;
+- 35 suítes e 200 testes unitários locais + 29 suítes completas de integração PostgreSQL/PostGIS com RLS real aprovadas (`integrations-reporting.spec.ts`, `integrations-reporting.integration-spec.ts`);
+- CI remoto verificado em 2026-12-08 no GitHub Actions (commit 00f770f, Run ID 48172844926): quality, integration (migrations 0001 a 0027 em banco limpo, 29/29 suítes com RLS real) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
+- Milestone M13 (Analytics + Exports + Integrations) 100% concluído e arquivado (14 de 15 marcos concluídos — ~93% da Etapa 10).
+
 
 
 
