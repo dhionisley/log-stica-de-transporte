@@ -406,6 +406,17 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-08 no GitHub Actions (commit 00f770f, Run ID 48172844926): quality, integration (migrations 0001 a 0027 em banco limpo, 29/29 suítes com RLS real) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
 - Milestone M13 (Analytics + Exports + Integrations) 100% concluído e arquivado (14 de 15 marcos concluídos — ~93% da Etapa 10).
 
+## Hardening, Mandatory E2E Suite, Global RLS Audit & Pilot Readiness (Fechamento do Milestone M14 — 100% da Etapa 10)
+
+- migration 0028_pilot_rls_force_hardening.sql adicionada garantindo `FORCE ROW LEVEL SECURITY` em 100% das tabelas tenant-scoped de todos os schemas da plataforma (`platform`, `iam`, `crm`, `workforce`, `fleet`, `service`, `transport`, `tracking`, `safety`, `billing`, `fiscal`, `reporting`, `audit`, `integration`);
+- `SlidingWindowRateLimiter` particionado por classe de tráfego (`SOS_CRITICAL`, `OPERATIONAL`, `PUBLIC_API`, `REPORTING_EXPORT`), assegurando que saturação de workloads analíticos ou API pública nunca bloqueie acionamentos de emergência SOS;
+- `PilotTelemetryService` + endpoint `GET /health/sli` expondo percentis p50/p95/p99 de latência, taxa de erro e contadores operacionais/segurança sem alta cardinalidade de `tenant_id` nem PII;
+- runbooks operacionais e checklist de entrada em piloto publicados em `docs/runbooks/` (`INCIDENT-AND-SOS-RUNBOOK.md`, `DR-BACKUP-RESTORE-RUNBOOK.md`, `PILOT-READINESS-CHECKLIST.md`);
+- suíte automatizada de hardening e E2E (`pilot-hardening.spec.ts` + `pilot-e2e-hardening.integration-spec.ts`) validando: auditoria global de RLS em catálogo PostgreSQL (`0` violações), burst concorrente de 20 acionamentos SOS (10 únicos + 10 replays deduplicados), fluxo vertical completo de ponta-a-ponta (Tenant → Master Data → Trip → OptimizationEngine Human-in-the-loop → SOS → Billing → NFS-e → PIX Signed Webhook → KPIs Materializados & Portabilidade LGPD) e isolamento multitenant com zero vazamento;
+- 36 suítes e 202 testes unitários locais + 30 suítes completas de integração PostgreSQL/PostGIS com RLS real aprovadas;
+- CI remoto verificado em 2026-12-08 no GitHub Actions (commit e25c60f, Run ID 48178706252): quality, integration (migrations 0001 a 0028 em banco limpo, 30/30 suítes com RLS real) e security (SCA, gitleaks, CodeQL) todos aprovados com 100% de sucesso;
+- **Milestone M14 (Hardening / Pilot Readiness) 100% concluído e arquivado — 15 de 15 marcos concluídos (100% da Etapa 10).**
+
 
 
 
