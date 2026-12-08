@@ -378,6 +378,17 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-07 no GitHub Actions (commit d035090, Run ID 47934381990): quality, integration (migrations 0001 a 0023 em banco limpo, 25/25 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M10 (Optimization Engine) 100% concluído e arquivado (11 de 15 marcos concluídos — ~73% da Etapa 10).
 
+## Versioned Contracts, Controlled Billing DSL, Cycles, Disputes & Partial Invoicing (M11.1 + M11.2 — Fechamento do Milestone M11)
+
+- migration 0024_crm_contracts_and_billing_rules.sql adicionada com `crm.contracts`, `crm.contract_versions` (imutável após ativação com `rules_snapshot jsonb` e vigência `valid_from`/`valid_to`) e `crm.billing_rules` (DSL declarativa controlada `PER_PASSENGER`, `PER_TRIP`, `PER_KM`, `PER_VEHICLE_DAY`, `PER_TIME`, `FIXED`, `COMPOSITE`, sem código arbitrário), todas com RLS estrito (`FORCE ROW LEVEL SECURITY`), FKs compostas tenant-aware e seed RBAC;
+- migration 0025_billing_cycles_preinvoices_and_invoices.sql adicionada criando schema `billing` com `billing.billing_cycles`, `billing.pre_invoices`, `billing.billing_items` (`numeric(19,4)`, `UNIQUE` idempotente por fato+regra), `billing.billing_disputes`, `billing.invoices`, `billing.invoice_items` (`UNIQUE (tenant_id, billing_item_id)` contra cobrança duplicada) e `billing.financial_adjustments` (append-only);
+- Value Object `MoneyDecimal` em `BigInt` puro (zero float, escala `10^4`, política explícita de arredondamento `HALF_UP`/`HALF_EVEN`/`UP`/`DOWN` com registro de intermediário não-arredondado), detector de ambiguidade de regras antes da ativação e `BillingRuleEvaluator` com provenance integral (`calculation_snapshot`);
+- `BillingCycleService` calculando pré-faturas idempotentemente sobre `transport.trips` concluídas sem mutar fatos operacionais, gate multi-company de revisão/contestação, ajustes append-only sem sobrescrever o valor original do item e faturamento parcial preservando itens contestados no ciclo original;
+- hardening definitivo de todas as 27 suítes de integração contra erro assíncrono `57P01` em pools ociosos (`pool.on('error')` + `--shm-size=256m` no serviço PostGIS do CI);
+- 33 suítes e 195 testes unitários locais + 27 suítes completas de integração PostgreSQL/PostGIS com RLS real aprovadas (`contracts-billing-dsl.spec.ts`, `contracts-billing-dsl.integration-spec.ts`, `billing-cycles.spec.ts`, `billing-cycles.integration-spec.ts`);
+- CI remoto verificado em 2026-12-08 no GitHub Actions (commit 8c3bb2d, Run ID 48157234727): quality, integration (migrations 0001 a 0025 em banco limpo, 27/27 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M11 (Contracts & Billing) 100% concluído e arquivado (12 de 15 marcos concluídos — 80% da Etapa 10).
+
 
 
 
