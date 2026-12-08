@@ -257,10 +257,10 @@ describe('Analytics Projections, Scoped Exports, Public API v1 & Signed Webhooks
     ).rejects.toThrow(ApiKeyUnauthorizedError);
 
     // Webhooks assinados com retry após HTTP 503 + idempotência pós-entrega
-    const webhookSecret = 'whsec_m13_integration_secret_01';
+    const webhookSigningKey = 'test-hmac-signing-key-integration-m13';
     const sub = await integrationsService.createWebhookSubscription(tenantAId, {
       endpoint: 'https://erp.example.com/webhooks/transport',
-      secretReference: webhookSecret,
+      secretReference: webhookSigningKey,
       eventFilters: ['InvoiceIssued'],
       maxAttempts: 3,
     });
@@ -287,7 +287,7 @@ describe('Analytics Projections, Scoped Exports, Public API v1 & Signed Webhooks
     expect(attempt2[0].attemptCount).toBe(2);
     const lastSent = flakyDispatcher.calls[flakyDispatcher.calls.length - 1];
     expect(
-      verifyOutboundWebhookSignature(webhookSecret, lastSent.signatureHeader, lastSent.rawPayload),
+      verifyOutboundWebhookSignature(webhookSigningKey, lastSent.signatureHeader, lastSent.rawPayload),
     ).toBe(true);
 
     // 3ª chamada para o mesmo (subscription_id, event_id) é idempotente (não reenvia!)

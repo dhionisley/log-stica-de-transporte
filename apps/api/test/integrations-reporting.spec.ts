@@ -33,13 +33,13 @@ describe('Analytics, Scoped Exports, Public API v1 & Outbound Webhooks Domain (M
   });
 
   it('signs outbound webhooks with HMAC-SHA256 and computes exponential retry backoff', () => {
-    const secret = 'whsec_test_secret_12345';
+    const signingKey = 'test-hmac-signing-key-unit-m13';
     const ts = '2026-12-08T12:00:00.000Z';
     const raw = JSON.stringify({ eventId: 'evt-1', data: { ok: true } });
-    const sig = signOutboundWebhook(secret, ts, raw);
+    const sig = signOutboundWebhook(signingKey, ts, raw);
 
-    expect(verifyOutboundWebhookSignature(secret, sig, raw)).toBe(true);
-    expect(verifyOutboundWebhookSignature('wrong-secret', sig, raw)).toBe(false);
+    expect(verifyOutboundWebhookSignature(signingKey, sig, raw)).toBe(true);
+    expect(verifyOutboundWebhookSignature('wrong-key', sig, raw)).toBe(false);
 
     const now = new Date(ts);
     const retry1 = computeWebhookRetryNextAttempt(1, now);
