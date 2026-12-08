@@ -389,6 +389,15 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-08 no GitHub Actions (commit 8c3bb2d, Run ID 48157234727): quality, integration (migrations 0001 a 0025 em banco limpo, 27/27 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M11 (Contracts & Billing) 100% concluído e arquivado (12 de 15 marcos concluídos — 80% da Etapa 10).
 
+## Fiscal Provider Port, Payments (PIX/Boleto), Signed Webhooks & Reconciliation (Fechamento do Milestone M12)
+
+- migration 0026_billing_fiscal_payments_and_reconciliation.sql adicionada criando o schema `fiscal` (`fiscal.fiscal_documents` com `UNIQUE (tenant_id, idempotency_key)` + índice parcial único por `invoice_id` contra emissão duplicada) e expandindo o schema `billing` com `billing.charges` (PIX/Boleto), `billing.payments` (`UNIQUE (tenant_id, provider, provider_transaction_id)`), `billing.payment_allocations`, `billing.reconciliations` (`AUTO`/`MANUAL`) e `billing.provider_webhook_receipts` (`UNIQUE (tenant_id, provider, provider_event_id)`), todas protegidas por RLS estrito (`FORCE ROW LEVEL SECURITY`), FKs compostas tenant-aware e seed RBAC;
+- ports `IFiscalProviderPort` e `IPaymentProviderPort` + adapters iniciais `SimulatedNfseFiscalAdapter` e `SimulatedPixBoletoPaymentAdapter` (assinatura HMAC-SHA256 com `timingSafeEqual`, BILL-07 / BILL-08);
+- `FiscalAndPaymentsService` com recuperação segura pós-timeout fiscal (`TIMEOUT_UNKNOWN` consulta `getStatus` antes de qualquer retry, eliminando duplicidade de NFS-e), deduplicação idempotente de webhooks assinados, suporte a pagamento parcial (600 + 400 = `PAID`), preservação de overpayment (`OVERPAYMENT_REVIEW`) e conciliação manual auditada com invariante de soma de alocações `<= payment.amount`;
+- 34 suítes e 197 testes unitários locais + 28 suítes completas de integração PostgreSQL/PostGIS com RLS real aprovadas (`fiscal-payments.spec.ts`, `fiscal-payments.integration-spec.ts`);
+- CI remoto verificado em 2026-12-08 no GitHub Actions (commit 4b145a1, Run ID 48165438408): quality, integration (migrations 0001 a 0026 em banco limpo, 28/28 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M12 (Fiscal + Payments) 100% concluído e arquivado (13 de 15 marcos concluídos — ~87% da Etapa 10).
+
 
 
 
