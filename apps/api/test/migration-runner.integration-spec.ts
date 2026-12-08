@@ -223,6 +223,17 @@ describe('MigrationRunner Integration', () => {
     expect(billingTableNames).toContain('invoices');
     expect(billingTableNames).toContain('invoice_items');
     expect(billingTableNames).toContain('financial_adjustments');
+    expect(billingTableNames).toContain('charges');
+    expect(billingTableNames).toContain('payments');
+    expect(billingTableNames).toContain('payment_allocations');
+    expect(billingTableNames).toContain('reconciliations');
+    expect(billingTableNames).toContain('provider_webhook_receipts');
+
+    const fiscalTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'fiscal'`,
+    );
+    const fiscalTableNames = fiscalTablesRes.rows.map((r) => r.table_name);
+    expect(fiscalTableNames).toContain('fiscal_documents');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
