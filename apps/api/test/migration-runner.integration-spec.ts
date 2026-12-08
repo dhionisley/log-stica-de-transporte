@@ -105,6 +105,9 @@ describe('MigrationRunner Integration', () => {
     const crmTableNames = crmTablesRes.rows.map((r) => r.table_name);
     expect(crmTableNames).toContain('client_companies');
     expect(crmTableNames).toContain('company_users');
+    expect(crmTableNames).toContain('contracts');
+    expect(crmTableNames).toContain('contract_versions');
+    expect(crmTableNames).toContain('billing_rules');
 
     const workforceTablesRes = await testPool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'workforce'`,
@@ -206,6 +209,18 @@ describe('MigrationRunner Integration', () => {
     expect(safetyTableNames).toContain('emergency_passenger_snapshot');
     expect(safetyTableNames).toContain('emergency_actions');
     expect(safetyTableNames).toContain('contingency_plans');
+
+    const billingTablesRes = await testPool.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'billing'`,
+    );
+    const billingTableNames = billingTablesRes.rows.map((r) => r.table_name);
+    expect(billingTableNames).toContain('billing_cycles');
+    expect(billingTableNames).toContain('pre_invoices');
+    expect(billingTableNames).toContain('billing_items');
+    expect(billingTableNames).toContain('billing_disputes');
+    expect(billingTableNames).toContain('invoices');
+    expect(billingTableNames).toContain('invoice_items');
+    expect(billingTableNames).toContain('financial_adjustments');
   });
 
   it('is idempotent and applies nothing on re-execution', async () => {
