@@ -367,6 +367,17 @@ Esses itens são os próximos incrementos de M0/M1; não devem ser considerados 
 - CI remoto verificado em 2026-12-07 no GitHub Actions (commit c808fcc, Run ID 47904684383): quality, integration (migrations 0001 a 0022 em banco limpo, 23/23 suítes com RLS real) e security todos aprovados com 100% de sucesso;
 - Milestone M9 (Safety, Occurrences, Emergency SOS & Breakdown Contingency) 100% concluído e arquivado (10 de 15 marcos concluídos — ~67% da Etapa 10).
 
+## Optimization Engine — Policies, Matrix, Multi-Mode Solver & Reproducibility (M10.1 + M10.2 — Fechamento do Milestone M10)
+
+- migration 0023_optimization_policies_and_runs.sql adicionada com tabelas `transport.optimization_policies` (políticas versionadas de pesos, prioridades lexicográficas e penalidades monotônicas de estabilidade `PLANNED <= CONFIRMED <= DISPATCHED <= IN_PROGRESS`), `transport.travel_time_matrices` (cache determinístico por hash SHA-256 + TTL), `transport.optimization_runs` (proveniência completa por `planning_snapshot_id`, `policy_version`, `seed`, `max_runtime_ms` e `data_quality`) e evolução não-destrutiva de `transport.optimization_recommendations` (`optimization_run_id`, `policy_version`, `data_quality`, `confidence`), todas protegidas por RLS estrito (`FORCE ROW LEVEL SECURITY`), FKs compostas tenant-aware e seed RBAC (`optimization:policy:manage`, `optimization:run`);
+- porta `IRoutingProviderPort` + adaptador geodésico determinístico `HaversineRoutingProviderAdapter` (OPT-08, independente de provedores externos de mapa);
+- porta `IOptimizationEnginePort` + solver combinatório/OR `OrHeuristicOptimizationSolver` suportando os 4 modos oficiais (`BATCH`, `INCREMENTAL`, `REPLANNING`, `CONTINGENCY` com `MULTI_VEHICLE_RESCUE`), capacidade avaliada por segmento `[stop_i -> stop_{i+1}]` (OPT-03), hard constraints invioláveis (OPT-02), classificação explícita `INFEASIBLE` e `INFEASIBLE_WITHOUT_OVERRIDE` (OPT-10), penalidade de estabilidade em replanejamento (OPT-04), impacto estruturado `before/after/delta` + explicabilidade (OPT-05) e reprodutibilidade determinística via `POST /optimization/runs/:runId/reproduce` sobre o `PlanningSnapshot` imutável (OPT-07);
+- boundary Python + Operations Research materializado em `services/optimization/solver.py` com contrato JSON versionado;
+- hardening do helper de testes RLS (`apps/api/test/helpers/rls-test-pool.ts`) com `pool.on('error')` e `max: 5`;
+- 31 suítes e 189 testes unitários locais + 25 suítes completas de integração PostgreSQL/PostGIS com RLS real aprovadas (`optimization-governance.spec.ts`, `optimization-governance.integration-spec.ts`, `optimization-engine.spec.ts`, `optimization-engine.integration-spec.ts`);
+- CI remoto verificado em 2026-12-07 no GitHub Actions (commit d035090, Run ID 47934381990): quality, integration (migrations 0001 a 0023 em banco limpo, 25/25 suítes com RLS real) e security todos aprovados com 100% de sucesso;
+- Milestone M10 (Optimization Engine) 100% concluído e arquivado (11 de 15 marcos concluídos — ~73% da Etapa 10).
+
 
 
 
