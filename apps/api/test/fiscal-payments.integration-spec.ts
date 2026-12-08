@@ -195,7 +195,7 @@ describe('Fiscal, Payments (PIX/Boleto), Signed Webhooks & Reconciliation Postgr
     const emp = await workforceService.createEmployee(tenantAId, { personId: pPax.id });
     const van = await vehicleService.create(tenantAId, {
       fleetCode: 'VAN-M12',
-      plate: 'M12A123',
+      plate: 'FIS1A23',
       category: 'VAN',
       capacity: 15,
     });
