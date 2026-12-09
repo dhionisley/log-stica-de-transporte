@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'screens/driver_home_screen.dart';
+
 void main() {
   runApp(const DriverApp());
 }
@@ -11,44 +13,12 @@ class DriverApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Transport Driver',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1D4ED8)),
         useMaterial3: true,
       ),
-      home: const DriverHomePage(),
+      home: const DriverHomeScreen(),
     );
   }
 }
-
-class DriverHomePage extends StatelessWidget {
-  const DriverHomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Motorista — Milestone M0'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-      ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(Icons.directions_bus, size: 64, color: Colors.blue),
-            SizedBox(height: 16),
-            Text(
-              'Transport Platform — Driver Mobile',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Fundação Mobile (Drift/Offline sync na Etapa M5)',
-              style: TextStyle(color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
