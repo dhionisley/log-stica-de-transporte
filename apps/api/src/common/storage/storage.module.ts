@@ -8,7 +8,7 @@ import { AssetsController } from './assets.controller';
   providers: [
     {
       provide: ASSET_STORAGE_PORT_TOKEN,
-      useClass: SignedAssetStorageAdapter,
+      useFactory: () => new SignedAssetStorageAdapter(),
     },
   ],
   exports: [ASSET_STORAGE_PORT_TOKEN],

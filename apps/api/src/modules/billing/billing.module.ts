@@ -39,11 +39,14 @@ import { FiscalPaymentsController } from './controllers/fiscal-payments.controll
     },
     {
       provide: FISCAL_PROVIDER_PORT_TOKEN,
-      useClass: SimulatedNfseFiscalAdapter,
+      useFactory: () => new SimulatedNfseFiscalAdapter(),
     },
     {
       provide: PAYMENT_PROVIDER_PORT_TOKEN,
-      useClass: SimulatedPixBoletoPaymentAdapter,
+      useFactory: () =>
+        new SimulatedPixBoletoPaymentAdapter(
+          process.env.PAYMENT_WEBHOOK_SECRET ?? 'dev-payment-webhook-hmac-key-v1',
+        ),
     },
   ],
   exports: [
