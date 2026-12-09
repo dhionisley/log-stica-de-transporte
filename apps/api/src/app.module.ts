@@ -1,7 +1,8 @@
-import { Module } from '@nestjs/common';
+import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnvironment } from './config/environment';
 import { ObservabilityModule } from './common/observability/observability.module';
+import { SliMetricsMiddleware } from './common/hardening/sli-metrics.middleware';
 import { HealthModule } from './health/health.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { IamModule } from './modules/iam/iam.module';
@@ -21,6 +22,7 @@ import { FleetOperationsModule } from './modules/fleet-operations/fleet-operatio
 import { SafetyModule } from './modules/safety/safety.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { IntegrationsReportingModule } from './modules/integrations-reporting/integrations-reporting.module';
+import { RuntimeWorkersModule } from './modules/runtime-workers/runtime-workers.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 
@@ -47,8 +49,13 @@ import { OutboxModule } from './modules/outbox/outbox.module';
     SafetyModule,
     BillingModule,
     IntegrationsReportingModule,
+    RuntimeWorkersModule,
     AuditModule,
     OutboxModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(SliMetricsMiddleware).forRoutes('*');
+  }
+}

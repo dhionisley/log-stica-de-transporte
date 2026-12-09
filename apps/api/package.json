@@ -6,6 +6,7 @@
     "build": "nest build",
     "lint": "eslint src test",
     "db:migrate": "node dist/tooling/migrate.js",
+    "db:seed:pilot": "node dist/tooling/seed-pilot.js",
     "start": "node dist/main.js",
     "test": "jest --runInBand",
     "test:integration": "jest --config jest.integration.config.cjs --runInBand --verbose"
