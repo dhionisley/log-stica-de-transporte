@@ -251,6 +251,12 @@ export class SafetyManagementService {
     now: Date = new Date(),
   ): Promise<EmergencySosDto> {
     return this.withTenantTransaction(tenantId, async (client) => {
+      // Serializa bursts concorrentes com o mesmo (tenantId, clientEventId) evitando TOCTOU na unique constraint
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))`, [
+        tenantId,
+        `sos:${input.clientEventId}`,
+      ]);
+
       const existing = await this.repository.findEmergencyByClientEventId(
         input.clientEventId,
         client,
