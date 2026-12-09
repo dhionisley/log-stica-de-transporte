@@ -1,10 +1,11 @@
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { POSTGRES_POOL } from '../../common/database/database.module';
 import { PostgresOutboxRepository } from '../outbox/infrastructure/postgres-outbox.repository';
 import { RealtimeEventBusService } from '../operations-center/application/realtime-event-bus.service';
 import { buildRealtimeEnvelope } from '../operations-center/domain/realtime-channel';
 import { PublicIntegrationsService } from '../integrations-reporting/application/public-integrations.service';
+import { NotificationDispatcherService } from '../integrations-reporting/application/notification-dispatcher.service';
 
 export interface OutboxBatchResult {
   tenantId: string;
@@ -12,6 +13,7 @@ export interface OutboxBatchResult {
   publishedCount: number;
   realtimeBroadcastCount: number;
   webhookDeliveriesAttempted: number;
+  notificationsDispatched: number;
 }
 
 /**
@@ -33,6 +35,7 @@ export class OutboxPublisherWorker implements OnModuleInit, OnModuleDestroy {
     private readonly outboxRepository: PostgresOutboxRepository,
     private readonly realtimeEventBus: RealtimeEventBusService,
     private readonly publicIntegrationsService: PublicIntegrationsService,
+    @Optional() private readonly notificationDispatcher?: NotificationDispatcherService,
   ) {}
 
   onModuleInit(): void {
@@ -76,6 +79,7 @@ export class OutboxPublisherWorker implements OnModuleInit, OnModuleDestroy {
     let publishedCount = 0;
     let realtimeBroadcastCount = 0;
     let webhookDeliveriesAttempted = 0;
+    let notificationsDispatched = 0;
 
     const claimedEvents: Array<{
       eventId: string;
@@ -175,6 +179,16 @@ export class OutboxPublisherWorker implements OnModuleInit, OnModuleDestroy {
         payload: evt.payload,
       });
       webhookDeliveriesAttempted += deliveries.length;
+
+      if (this.notificationDispatcher) {
+        const notif = await this.notificationDispatcher.dispatchFromDomainEvent(tenantId, {
+          eventType: evt.eventType,
+          payload: evt.payload,
+        });
+        if (notif) {
+          notificationsDispatched++;
+        }
+      }
     }
 
     return {
@@ -183,6 +197,7 @@ export class OutboxPublisherWorker implements OnModuleInit, OnModuleDestroy {
       publishedCount,
       realtimeBroadcastCount,
       webhookDeliveriesAttempted,
+      notificationsDispatched,
     };
   }
 }

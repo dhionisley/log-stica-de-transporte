@@ -4,8 +4,15 @@ import type {
   IAssetStoragePort,
   PresignedDownloadUrl,
   PutAssetObjectInput,
+  RetrievedAssetObject,
   StoredAssetDescriptor,
 } from './asset-storage.port';
+
+interface StoredObjectEntry {
+  contentType: string;
+  content: Buffer;
+  sha256: string;
+}
 
 /**
  * Adaptador S3-compatible com assinatura HMAC-SHA256 de URLs temporárias de download
@@ -17,7 +24,7 @@ export class SignedAssetStorageAdapter implements IAssetStoragePort {
   private readonly bucket: string;
   private readonly baseDownloadUrl: string;
   private readonly signingKey: string;
-  private readonly objects = new Map<string, Buffer>();
+  private readonly objects = new Map<string, StoredObjectEntry>();
 
   constructor(options?: {
     storageProvider?: string;
@@ -25,8 +32,10 @@ export class SignedAssetStorageAdapter implements IAssetStoragePort {
     baseDownloadUrl?: string;
     signingKey?: string;
   }) {
-    this.storageProvider = options?.storageProvider ?? process.env.ASSET_STORAGE_PROVIDER ?? 'S3_COMPATIBLE';
-    this.bucket = options?.bucket ?? process.env.ASSET_STORAGE_BUCKET ?? 'transport-platform-assets';
+    this.storageProvider =
+      options?.storageProvider ?? process.env.ASSET_STORAGE_PROVIDER ?? 'S3_COMPATIBLE';
+    this.bucket =
+      options?.bucket ?? process.env.ASSET_STORAGE_BUCKET ?? 'transport-platform-assets';
     this.baseDownloadUrl = (
       options?.baseDownloadUrl ??
       process.env.ASSET_DOWNLOAD_BASE_URL ??
@@ -43,7 +52,11 @@ export class SignedAssetStorageAdapter implements IAssetStoragePort {
     const objectKey = `${input.tenantId}/${input.classification.toLowerCase()}/${randomUUID()}-${safeExt}`;
     const sha256 = createHash('sha256').update(input.content).digest('hex');
 
-    this.objects.set(objectKey, Buffer.from(input.content));
+    this.objects.set(objectKey, {
+      contentType: input.contentType,
+      content: Buffer.from(input.content),
+      sha256,
+    });
 
     return {
       storageProvider: this.storageProvider,
@@ -52,6 +65,19 @@ export class SignedAssetStorageAdapter implements IAssetStoragePort {
       contentType: input.contentType,
       sizeBytes: input.content.byteLength,
       sha256,
+    };
+  }
+
+  async getObject(objectKey: string): Promise<RetrievedAssetObject | null> {
+    const entry = this.objects.get(objectKey);
+    if (!entry) {
+      return null;
+    }
+    return {
+      objectKey,
+      contentType: entry.contentType,
+      content: Buffer.from(entry.content),
+      sha256: entry.sha256,
     };
   }
 

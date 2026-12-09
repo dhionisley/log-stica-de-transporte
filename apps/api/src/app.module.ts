@@ -2,6 +2,7 @@ import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common
 import { ConfigModule } from '@nestjs/config';
 import { validateEnvironment } from './config/environment';
 import { ObservabilityModule } from './common/observability/observability.module';
+import { StorageModule } from './common/storage/storage.module';
 import { SliMetricsMiddleware } from './common/hardening/sli-metrics.middleware';
 import { RateLimitMiddleware } from './common/hardening/rate-limit.middleware';
 import { HealthModule } from './health/health.module';
@@ -31,6 +32,7 @@ import { OutboxModule } from './modules/outbox/outbox.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
     ObservabilityModule,
+    StorageModule,
     HealthModule,
     PlatformModule,
     IamModule,

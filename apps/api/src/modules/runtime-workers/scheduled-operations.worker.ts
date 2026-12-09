@@ -163,6 +163,7 @@ export class ScheduledOperationsWorker implements OnModuleInit, OnModuleDestroy 
           publishedCount: batch.publishedCount,
           realtimeBroadcastCount: batch.realtimeBroadcastCount,
           webhookDeliveriesAttempted: batch.webhookDeliveriesAttempted,
+          notificationsDispatched: batch.notificationsDispatched,
         },
       });
     }

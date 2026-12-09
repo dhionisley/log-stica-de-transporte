@@ -6,6 +6,17 @@ export type AssetClassification =
   | 'VEHICLE_DOCUMENT'
   | 'REPORT_EXPORT';
 
+export const ALLOWED_ASSET_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'text/csv',
+  'application/json',
+] as const;
+
+export const MAX_ASSET_SIZE_BYTES = 10 * 1024 * 1024; // 10 MiB
+
 export interface PutAssetObjectInput {
   tenantId: string;
   classification: AssetClassification;
@@ -23,6 +34,13 @@ export interface StoredAssetDescriptor {
   sha256: string;
 }
 
+export interface RetrievedAssetObject {
+  objectKey: string;
+  contentType: string;
+  content: Buffer;
+  sha256: string;
+}
+
 export interface PresignedDownloadUrl {
   url: string;
   token: string;
@@ -36,6 +54,7 @@ export interface PresignedDownloadUrl {
 export interface IAssetStoragePort {
   readonly storageProvider: string;
   putObject(input: PutAssetObjectInput): Promise<StoredAssetDescriptor>;
+  getObject(objectKey: string): Promise<RetrievedAssetObject | null>;
   createPresignedDownloadUrl(input: {
     tenantId: string;
     objectKey: string;

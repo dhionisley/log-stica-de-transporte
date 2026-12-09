@@ -6,6 +6,7 @@ import {
   type PilotSliSnapshot,
 } from '../common/hardening/pilot-telemetry.service';
 import { HealthService, ReadinessResult } from './health.service';
+import { buildPlatformOpenApiSpec } from './openapi-spec.builder';
 
 @Controller('health')
 export class HealthController {
@@ -37,6 +38,7 @@ export class HealthController {
       requiredHeaders: ['x-tenant-id', 'authorization', 'x-request-id'],
       optionalHeaders: ['x-actor-id', 'x-client-company-id', 'x-api-key', 'x-provider-signature'],
       realtimeStream: '/internal/api/v1/operations/realtime/stream',
+      openApiSpec: '/internal/api/v1/health/openapi.json',
       domains: [
         'platform',
         'iam',
@@ -60,9 +62,16 @@ export class HealthController {
         'fiscal',
         'reporting',
         'public-v1',
+        'notifications',
+        'assets',
         'runtime-workers',
       ],
     };
+  }
+
+  @Get('openapi.json')
+  openApi() {
+    return buildPlatformOpenApiSpec('/internal/api/v1');
   }
 }
 
