@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnvironment } from './config/environment';
 import { ObservabilityModule } from './common/observability/observability.module';
 import { SliMetricsMiddleware } from './common/hardening/sli-metrics.middleware';
+import { RateLimitMiddleware } from './common/hardening/rate-limit.middleware';
 import { HealthModule } from './health/health.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { IamModule } from './modules/iam/iam.module';
@@ -56,6 +57,6 @@ import { OutboxModule } from './modules/outbox/outbox.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(SliMetricsMiddleware).forRoutes('*');
+    consumer.apply(SliMetricsMiddleware, RateLimitMiddleware).forRoutes('*');
   }
 }

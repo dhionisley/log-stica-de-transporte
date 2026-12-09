@@ -14,6 +14,7 @@ import { OrHeuristicOptimizationSolver } from './domain/or-heuristic-optimizatio
 import { PostgresPlanningRepository } from './infrastructure/postgres-planning.repository';
 import { PostgresOptimizationGovernanceRepository } from './infrastructure/postgres-optimization-governance.repository';
 import { HaversineRoutingProviderAdapter } from './infrastructure/haversine-routing-provider.adapter';
+import { OsrmRoutingProviderAdapter } from './infrastructure/osrm-routing-provider.adapter';
 import { PlanningManagementService } from './application/planning-management.service';
 import { OptimizationGovernanceService } from './application/optimization-governance.service';
 import { OptimizationEngineService } from './application/optimization-engine.service';
@@ -42,7 +43,10 @@ import { OptimizationRunController } from './controllers/optimization-run.contro
     },
     {
       provide: ROUTING_PROVIDER_PORT_TOKEN,
-      useClass: HaversineRoutingProviderAdapter,
+      useFactory: () =>
+        process.env.ROUTING_PROVIDER_MODE === 'osrm'
+          ? new OsrmRoutingProviderAdapter()
+          : new HaversineRoutingProviderAdapter(),
     },
     {
       provide: OPTIMIZATION_ENGINE_PORT_TOKEN,

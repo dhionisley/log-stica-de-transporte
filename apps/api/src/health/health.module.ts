@@ -28,6 +28,42 @@ export class HealthController {
   sli(): PilotSliSnapshot {
     return (this.telemetry ?? new PilotTelemetryService()).getSliSnapshot();
   }
+
+  @Get('contracts')
+  contracts() {
+    return {
+      apiVersion: 'v1',
+      globalPrefix: '/internal/api/v1',
+      requiredHeaders: ['x-tenant-id', 'authorization', 'x-request-id'],
+      optionalHeaders: ['x-actor-id', 'x-client-company-id', 'x-api-key', 'x-provider-signature'],
+      realtimeStream: '/internal/api/v1/operations/realtime/stream',
+      domains: [
+        'platform',
+        'iam',
+        'clients',
+        'workforce',
+        'fleet',
+        'fleet-operations',
+        'locations',
+        'work-services',
+        'transport-requests',
+        'trips',
+        'planning',
+        'optimization',
+        'boarding',
+        'mobile-sync',
+        'tracking',
+        'operations-center',
+        'safety',
+        'contracts',
+        'billing',
+        'fiscal',
+        'reporting',
+        'public-v1',
+        'runtime-workers',
+      ],
+    };
+  }
 }
 
 @Module({

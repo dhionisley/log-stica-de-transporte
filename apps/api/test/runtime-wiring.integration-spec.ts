@@ -12,7 +12,12 @@ import { RealtimeEventBusService } from '../src/modules/operations-center/applic
 import { RealtimeStreamController } from '../src/modules/operations-center/controllers/realtime-stream.controller';
 import { InMemoryWebhookDispatcherAdapter } from '../src/modules/integrations-reporting/infrastructure/in-memory-webhook-dispatcher.adapter';
 import { PublicIntegrationsService } from '../src/modules/integrations-reporting/application/public-integrations.service';
+import { ReportingService } from '../src/modules/integrations-reporting/application/reporting.service';
+import { PostgresFleetLifecycleRepository } from '../src/modules/fleet-operations/infrastructure/postgres-fleet-lifecycle.repository';
+import { FleetLifecycleService } from '../src/modules/fleet-operations/application/fleet-lifecycle.service';
+import { OperationsCenterService } from '../src/modules/operations-center/application/operations-center.service';
 import { OutboxPublisherWorker } from '../src/modules/runtime-workers/outbox-publisher.worker';
+import { ScheduledOperationsWorker } from '../src/modules/runtime-workers/scheduled-operations.worker';
 
 const baseConnectionString =
   process.env.TEST_DATABASE_URL ??
@@ -127,5 +132,27 @@ describe('Runtime Wiring — Pilot Seed, OutboxPublisherWorker & Authorized SSE 
     // Segunda passagem do worker não reprocessa eventos já publicados
     const batch2 = await worker.processPendingForTenant(seed1.tenantId, 50);
     expect(batch2.claimedCount).toBe(0);
+
+    // 4. Valida ScheduledOperationsWorker (compliance sweep, reporting refresh e tracking retention)
+    const opsRepo = new PostgresOperationsCenterRepository(appPool);
+    const outboxRepo = new PostgresOutboxRepository();
+    const scheduledWorker = new ScheduledOperationsWorker(
+      appPool,
+      worker,
+      new FleetLifecycleService(appPool, new PostgresFleetLifecycleRepository(appPool), outboxRepo),
+      new ReportingService(appPool, outboxRepo),
+      new OperationsCenterService(appPool, opsRepo, outboxRepo),
+    );
+
+    const complianceSweep = await scheduledWorker.runFleetComplianceSweep([seed1.tenantId]);
+    expect(complianceSweep.tenantsProcessed).toBe(1);
+
+    const reportingSweep = await scheduledWorker.runReportingRefreshSweep([seed1.tenantId]);
+    expect(reportingSweep.tenantsProcessed).toBe(1);
+    expect(reportingSweep.results[0].details.tripsCompleted).toBe(1);
+
+    const retentionSweep = await scheduledWorker.runTrackingRetentionSweep([seed1.tenantId], 90);
+    expect(retentionSweep.tenantsProcessed).toBe(1);
+    expect(retentionSweep.results[0].details.retentionDays).toBe(90);
   });
 });

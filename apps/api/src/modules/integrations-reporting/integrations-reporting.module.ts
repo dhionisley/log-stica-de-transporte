@@ -3,6 +3,7 @@ import { DatabaseModule } from '../../common/database/database.module';
 import { OutboxModule } from '../outbox/outbox.module';
 import { WEBHOOK_DISPATCHER_PORT_TOKEN } from './domain/webhook-dispatcher.port';
 import { InMemoryWebhookDispatcherAdapter } from './infrastructure/in-memory-webhook-dispatcher.adapter';
+import { HttpWebhookDispatcherAdapter } from './infrastructure/http-webhook-dispatcher.adapter';
 import { ReportingService } from './application/reporting.service';
 import { PublicIntegrationsService } from './application/public-integrations.service';
 import {
@@ -19,7 +20,10 @@ import {
     PublicIntegrationsService,
     {
       provide: WEBHOOK_DISPATCHER_PORT_TOKEN,
-      useClass: InMemoryWebhookDispatcherAdapter,
+      useFactory: () =>
+        process.env.WEBHOOK_DISPATCHER_MODE === 'http'
+          ? new HttpWebhookDispatcherAdapter()
+          : new InMemoryWebhookDispatcherAdapter(),
     },
   ],
   exports: [ReportingService, PublicIntegrationsService, WEBHOOK_DISPATCHER_PORT_TOKEN],
