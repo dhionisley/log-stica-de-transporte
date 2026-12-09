@@ -10,7 +10,7 @@ import {
   Radio,
   RefreshCw,
   ShieldAlert,
-  Users,
+  Wifi,
   Zap,
 } from 'lucide-react';
 import {
@@ -20,32 +20,29 @@ import {
   type RealtimeStreamEvent,
 } from '../lib/api-client';
 import { getSession, subscribeSessionChanges, type OperatorSession } from '../lib/session';
+import { LiveOperationsMap, type FleetMapVehicle } from '../components/cco/live-operations-map';
 
 interface OperationsOverviewResponse {
-  activeTripsCount?: number;
-  activeVehiclesCount?: number;
-  openAlertsCount?: number;
-  openEmergenciesCount?: number;
-  expectedPassengersCount?: number;
-  activeTrips?: Array<{
-    id: string;
-    code?: string;
-    status?: string;
-    vehiclePlate?: string;
-    driverName?: string;
-  }>;
-  alerts?: Array<{
-    id: string;
-    severity?: string;
-    type?: string;
-    message?: string;
-    createdAt?: string;
-  }>;
+  activeTripsCount: number;
+  trackedVehiclesCount: number;
+  openAlertsCount: number;
+  criticalAlertsCount: number;
+  activeSessionsCount: number;
+}
+
+interface OperationalAlertItem {
+  id: string;
+  alertType: string;
+  severity: string;
+  status: string;
+  detectedAt: string;
 }
 
 export default function OperationsCenterPage() {
   const [session, setSession] = useState<OperatorSession | null>(null);
   const [overview, setOverview] = useState<OperationsOverviewResponse | null>(null);
+  const [fleetMap, setFleetMap] = useState<FleetMapVehicle[]>([]);
+  const [alerts, setAlerts] = useState<OperationalAlertItem[]>([]);
   const [sli, setSli] = useState<PilotSliSnapshot | null>(null);
   const [events, setEvents] = useState<RealtimeStreamEvent[]>([]);
   const [sseStatus, setSseStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
@@ -71,11 +68,19 @@ export default function OperationsCenterPage() {
 
       if (!active?.tenantId) {
         setOverview(null);
+        setFleetMap([]);
+        setAlerts([]);
         return;
       }
 
-      const data = await apiRequest<OperationsOverviewResponse>('/operations/overview');
-      setOverview(data);
+      const [overviewRes, vehiclesRes, alertsRes] = await Promise.all([
+        apiRequest<OperationsOverviewResponse>('/operations/overview'),
+        apiRequest<FleetMapVehicle[]>('/operations/vehicles').catch(() => []),
+        apiRequest<OperationalAlertItem[]>('/operations/alerts?status=OPEN').catch(() => []),
+      ]);
+      setOverview(overviewRes);
+      setFleetMap(Array.isArray(vehiclesRes) ? vehiclesRes : []);
+      setAlerts(Array.isArray(alertsRes) ? alertsRes : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao consultar a Central de Operações');
     } finally {
@@ -114,13 +119,15 @@ export default function OperationsCenterPage() {
     setStatusMessage(null);
     setError(null);
     try {
-      const res = await apiRequest<{ tenantsProcessed: number; results: Array<{ details: Record<string, unknown> }> }>(
-        '/runtime/workers/outbox-drain',
-        { method: 'POST', body: JSON.stringify({ limit: 50 }) },
-      );
+      const res = await apiRequest<{
+        results: Array<{ details: Record<string, unknown> }>;
+      }>('/runtime/workers/outbox-drain', {
+        method: 'POST',
+        body: JSON.stringify({ limit: 50 }),
+      });
       const details = res.results?.[0]?.details;
       setStatusMessage(
-        `Outbox drenado: ${String(details?.publishedCount ?? 0)} eventos publicados, ${String(details?.realtimeBroadcastCount ?? 0)} broadcasts SSE.`,
+        `Outbox drenado: ${String(details?.publishedCount ?? 0)} eventos publicados, ${String(details?.realtimeBroadcastCount ?? 0)} broadcasts SSE e ${String(details?.notificationsDispatched ?? 0)} notificações.`,
       );
       await loadOverview();
     } catch (err) {
@@ -133,30 +140,30 @@ export default function OperationsCenterPage() {
   const kpis = [
     {
       label: 'Viagens em Operação',
-      value: overview?.activeTripsCount ?? overview?.activeTrips?.length ?? '—',
-      helper: 'Despachadas ou em andamento',
+      value: overview?.activeTripsCount ?? '—',
+      helper: 'Planejadas, confirmadas e em rota',
       icon: Bus,
       tone: 'text-blue-600 bg-blue-50',
     },
     {
-      label: 'Veículos Monitorados',
-      value: overview?.activeVehiclesCount ?? '—',
-      helper: 'Com telemetria GPS ativa',
+      label: 'Veículos Rastreados',
+      value: overview?.trackedVehiclesCount ?? '—',
+      helper: 'Com telemetria ativa na frota',
       icon: MapPin,
       tone: 'text-indigo-600 bg-indigo-50',
     },
     {
-      label: 'Alertas & SOS Abertos',
-      value: overview?.openEmergenciesCount ?? overview?.openAlertsCount ?? '—',
-      helper: 'Prioridade crítica isolada',
+      label: 'Alertas Abertos',
+      value: overview?.openAlertsCount ?? '—',
+      helper: `${overview?.criticalAlertsCount ?? 0} em prioridade crítica`,
       icon: ShieldAlert,
       tone: 'text-red-600 bg-red-50',
     },
     {
-      label: 'Passageiros Previstos',
-      value: overview?.expectedPassengersCount ?? '—',
-      helper: 'Embarque e desembarque do turno',
-      icon: Users,
+      label: 'Sessões GPS Ativas',
+      value: overview?.activeSessionsCount ?? '—',
+      helper: 'Motoristas transmitindo posição',
+      icon: Wifi,
       tone: 'text-emerald-600 bg-emerald-50',
     },
   ];
@@ -172,7 +179,7 @@ export default function OperationsCenterPage() {
             Central de Operações
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Telemetria ao vivo via SSE, alertas SOS prioritários e saúde operacional da frota.
+            Mapa tático de frota, stream SSE autorizado, alertas operacionais e indicadores SLI ao vivo.
           </p>
         </div>
 
@@ -201,14 +208,14 @@ export default function OperationsCenterPage() {
       {!session?.tenantId && (
         <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-sm text-blue-900">
-            <strong className="font-semibold">Sessão operacional não configurada.</strong>{' '}
-            Selecione um tenant ou autentique-se para carregar o painel isolado por RLS e conectar ao stream SSE.
+            <strong className="font-semibold">Comece criando ou selecionando um tenant.</strong>{' '}
+            Em Sessão &amp; Tenant você pode provisionar sua transportadora em 1 clique ou ativar o tenant piloto.
           </div>
           <Link
             href="/login"
             className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shrink-0"
           >
-            Configurar Sessão / Login
+            Abrir Sessão / Criar Tenant
           </Link>
         </div>
       )}
@@ -252,6 +259,11 @@ export default function OperationsCenterPage() {
         })}
       </div>
 
+      <LiveOperationsMap
+        vehicles={fleetMap}
+        criticalAlertsCount={overview?.criticalAlertsCount ?? 0}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -261,7 +273,12 @@ export default function OperationsCenterPage() {
                 <span>Stream em Tempo Real (SSE Autorizado)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Tópico: <span className="font-mono">{session?.tenantId ? `tenant:${session.tenantId.slice(0, 8)}…:operations.overview` : 'aguardando sessão'}</span>
+                Tópico:{' '}
+                <span className="font-mono">
+                  {session?.tenantId
+                    ? `tenant:${session.tenantId.slice(0, 8)}…:operations.overview`
+                    : 'aguardando sessão'}
+                </span>
               </p>
             </div>
             <span
@@ -287,17 +304,17 @@ export default function OperationsCenterPage() {
 
           <div className="p-6">
             {events.length === 0 ? (
-              <div className="border-2 border-dashed border-slate-200 rounded-xl p-10 text-center bg-slate-50/50">
-                <Activity className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center bg-slate-50/50">
+                <Activity className="h-7 w-7 text-slate-400 mx-auto mb-2" />
                 <p className="text-sm font-medium text-slate-700">
                   Aguardando eventos do Transactional Outbox
                 </p>
                 <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                  Despachos de viagem, confirmações de embarque, posições GPS críticas e acionamentos SOS aparecerão aqui em tempo real.
+                  Despachos de viagem, embarques, alertas e SOS aparecem aqui instantaneamente. Clique em &ldquo;Drenar Outbox&rdquo; para forçar entrega imediata.
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+              <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
                 {events.map((evt, idx) => (
                   <li key={evt.event_id ?? idx} className="py-3 flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -320,11 +337,29 @@ export default function OperationsCenterPage() {
 
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Saúde SLI & Atalhos CCO</h2>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Alertas Operacionais ({alerts.length}) &amp; SLI
+            </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Indicadores coletados pelo middleware HTTP da API.
+              Indicadores coletados em tempo real pela API.
             </p>
           </div>
+
+          {alerts.length > 0 && (
+            <ul className="space-y-2 max-h-40 overflow-y-auto">
+              {alerts.slice(0, 5).map((alert) => (
+                <li
+                  key={alert.id}
+                  className="p-2.5 rounded-xl bg-red-50/70 border border-red-100 flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="font-semibold text-red-900 truncate">{alert.alertType}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">
+                    {alert.severity}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
@@ -355,22 +390,16 @@ export default function OperationsCenterPage() {
 
           <div className="pt-2 border-t border-slate-100 space-y-2">
             <Link
-              href="/trips"
+              href="/fleet"
               className="block w-full text-center py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition-colors"
             >
-              Gerenciar Viagens & Otimização OR
+              Cadastrar Clientes, Frota &amp; Motoristas
             </Link>
             <Link
-              href="/safety"
-              className="block w-full text-center py-2 px-3 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 border border-red-200 transition-colors"
-            >
-              Abrir Painel de Emergências SOS
-            </Link>
-            <Link
-              href="/reports"
+              href="/trips"
               className="block w-full text-center py-2 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 border border-blue-200 transition-colors"
             >
-              Ver Relatórios & OpenAPI 3.1
+              Planejar &amp; Despachar Viagens
             </Link>
           </div>
         </section>

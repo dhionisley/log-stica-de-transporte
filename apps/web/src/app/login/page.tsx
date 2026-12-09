@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
+import { Building2, CheckCircle2, KeyRound, PlusCircle, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../../lib/api-client';
 import {
   clearSession,
@@ -20,6 +20,13 @@ interface LoginResponse {
   user?: { id?: string; email?: string };
 }
 
+interface ProvisionedTenant {
+  id: string;
+  slug: string;
+  legalName: string;
+  status: string;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [tenantId, setTenantId] = useState(DEFAULT_PILOT_TENANT_ID);
@@ -29,6 +36,11 @@ export default function LoginPage() {
   const [role, setRole] = useState<OperatorSession['role']>('OPERATOR');
   const [mfaChallengeId, setMfaChallengeId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+
+  // Provisionamento rápido de nova transportadora
+  const [newLegalName, setNewLegalName] = useState('Transportadora Express Ltda');
+  const [newSlug, setNewSlug] = useState(() => `op-${Math.floor(1000 + Math.random() * 9000)}`);
+
   const [activeSession, setActiveSession] = useState<OperatorSession | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -44,6 +56,46 @@ export default function LoginPage() {
       setRole(existing.role);
     }
   }, []);
+
+  const handleProvisionTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const created = await apiRequest<ProvisionedTenant>('/platform/tenants', {
+        method: 'POST',
+        skipTenantHeader: true,
+        body: JSON.stringify({
+          slug: newSlug.trim().toLowerCase(),
+          legalName: newLegalName.trim(),
+          commercialName: newLegalName.trim(),
+          defaultTimezone: 'America/Sao_Paulo',
+        }),
+      });
+      await apiRequest(`/platform/tenants/${created.id}/activate`, {
+        method: 'POST',
+        skipTenantHeader: true,
+        body: JSON.stringify({}),
+      }).catch(() => undefined);
+
+      const session: OperatorSession = {
+        tenantId: created.id,
+        tenantName: created.legalName,
+        email: email.trim() || 'admin@transport.local',
+        role: 'ADMIN',
+      };
+      saveSession(session);
+      setActiveSession(session);
+      setTenantId(created.id);
+      setTenantName(created.legalName);
+      setMessage(`Tenant "${created.legalName}" provisionado e ativado (${created.id}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao provisionar tenant');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAuthenticate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,14 +181,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-          IAM & Isolamento Multitenant
+          IAM &amp; Provisionamento Multitenant
         </p>
-        <h1 className="text-2xl font-bold text-slate-900 mt-1">Sessão, Tenant & Autenticação MFA</h1>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">
+          Sessão, Tenant &amp; Autenticação MFA
+        </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Defina o UUID do tenant para isolamento RLS (`x-tenant-id`) e autentique com JWT + TOTP MFA.
+          Provisione uma nova transportadora em 1 clique, ative um tenant existente ou faça login JWT + MFA.
         </p>
       </div>
 
@@ -187,13 +241,15 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Tenant UUID (`x-tenant-id`)</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Tenant UUID (`x-tenant-id`)
+            </label>
             <input
               type="text"
               required
               value={tenantId}
               onChange={(e) => setTenantId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
             />
           </div>
 
@@ -203,7 +259,7 @@ export default function LoginPage() {
               type="text"
               value={tenantName}
               onChange={(e) => setTenantName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
 
@@ -214,7 +270,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
 
@@ -225,7 +281,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
 
@@ -234,7 +290,7 @@ export default function LoginPage() {
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as OperatorSession['role'])}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
             >
               <option value="ADMIN">ADMIN (Administrador do Tenant)</option>
               <option value="OPERATOR">OPERATOR (Central de Operações)</option>
@@ -243,13 +299,22 @@ export default function LoginPage() {
             </select>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
-          >
-            {loading ? 'Autenticando...' : 'Entrar com JWT'}
-          </button>
+          <div className="flex flex-col gap-2">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {loading ? 'Autenticando...' : 'Entrar com JWT'}
+            </button>
+            <button
+              type="button"
+              onClick={handleActivateContextOnly}
+              className="w-full py-2 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold"
+            >
+              Usar apenas Contexto Tenant (Piloto Local)
+            </button>
+          </div>
         </form>
 
         <div className="space-y-6">
@@ -280,22 +345,47 @@ export default function LoginPage() {
             </form>
           )}
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <form
+            onSubmit={handleProvisionTenant}
+            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4"
+          >
             <div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
-              <Building2 className="h-4 w-4 text-emerald-600" />
-              <span>Modo Piloto / Homologação Local</span>
+              <PlusCircle className="h-4 w-4 text-emerald-600" />
+              <span>Provisionar Nova Transportadora (Tenant)</span>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Para ambientes locais executando com <code className="bg-slate-100 px-1 rounded">db:seed:pilot</code>, você pode ativar o cabeçalho <code className="bg-slate-100 px-1 rounded">x-tenant-id</code> diretamente para inspecionar rotas internas da API e testar o stream SSE.
+            <p className="text-xs text-slate-500">
+              Cria e ativa um novo tenant isolado por RLS via <code className="bg-slate-100 px-1 rounded">POST /platform/tenants</code> e já seleciona como ativo na sessão.
             </p>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Razão Social</label>
+              <input
+                type="text"
+                required
+                value={newLegalName}
+                onChange={(e) => setNewLegalName(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Slug único</label>
+              <input
+                type="text"
+                required
+                pattern="[a-z0-9-]{3,64}"
+                value={newSlug}
+                onChange={(e) => setNewSlug(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
+              />
+            </div>
             <button
-              type="button"
-              onClick={handleActivateContextOnly}
-              className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Ativar Contexto Tenant na Sessão
+              <Building2 className="h-4 w-4" />
+              <span>Provisionar &amp; Entrar neste Tenant</span>
             </button>
-          </div>
+          </form>
         </div>
       </div>
     </div>
