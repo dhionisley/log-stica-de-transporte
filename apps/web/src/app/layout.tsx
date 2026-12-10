@@ -4,8 +4,9 @@ import { Sidebar } from '../components/navigation/sidebar';
 import { Header } from '../components/navigation/header';
 
 export const metadata: Metadata = {
-  title: 'Transport Platform — Central de Operações',
-  description: 'Plataforma SaaS Multitenant para Transporte de Passageiros',
+  title: 'StaffTrans Hotelaria — Gestão de Trabalhadores & Transporte para Hotéis',
+  description:
+    'Plataforma completa para escalas de trabalhadores em hotéis, solicitações de transporte, rotas de vans, embarques e faturamento.',
 };
 
 export default function RootLayout({
@@ -25,4 +26,3 @@ export default function RootLayout({
     </html>
   );
 }
-

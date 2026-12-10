@@ -32,9 +32,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   };
 
   final List<Map<String, String>> _passengers = <Map<String, String>>[
-    <String, String>{'id': 'pax-01', 'name': 'Ana Souza', 'stop': 'Parada 1 • Av. Paulista', 'status': 'EXPECTED'},
-    <String, String>{'id': 'pax-02', 'name': 'Bruno Lima', 'stop': 'Parada 1 • Av. Paulista', 'status': 'EXPECTED'},
-    <String, String>{'id': 'pax-03', 'name': 'Carla Mendes', 'stop': 'Parada 2 • Polo Industrial', 'status': 'EXPECTED'},
+    <String, String>{'id': 'pax-01', 'name': 'Ana Paula (Governança)', 'stop': 'Ponto Centro → Grand Hotel Atlântico', 'status': 'EXPECTED'},
+    <String, String>{'id': 'pax-02', 'name': 'Bruno Silva (Garçom)', 'stop': 'Ponto Centro → Grand Hotel Atlântico', 'status': 'EXPECTED'},
+    <String, String>{'id': 'pax-03', 'name': 'Carla Mendes (Cozinha)', 'stop': 'Ponto Centro → Resort Costa Azul', 'status': 'EXPECTED'},
   ];
 
   @override
@@ -172,7 +172,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Text(
-                  'Rota Centro → Polo Industrial',
+                  'Rota Centro → Grand Hotel Atlântico',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),

@@ -23,7 +23,7 @@ export default function BillingPage() {
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [clientCompanyId, setClientCompanyId] = useState('');
-  const [title, setTitle] = useState('Contrato Fretamento Corporativo');
+  const [title, setTitle] = useState('Contrato Transporte de Equipe — Hotelaria');
   const [unitPrice, setUnitPrice] = useState('450.00');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -139,12 +139,12 @@ export default function BillingPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-            Contratos, Precisão BigInt, NFS-e &amp; PIX/Boleto
+          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600">
+            Contratos com Hotéis, Pré-Faturas, NFS-e &amp; PIX
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Faturamento &amp; Fiscal</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Faturamento dos Hotéis</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Crie contratos com tabela de preço versionada, abra ciclos mensais e calcule pré-faturas idempotentes.
+            Gerencie contratos de transporte por hotel, feche ciclos mensais e calcule pré-faturas automaticamente.
           </p>
         </div>
 
@@ -180,7 +180,7 @@ export default function BillingPage() {
             <span>Novo Contrato + Regra Ativa</span>
           </h2>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Empresa Cliente</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Hotel Contratante</label>
             <select
               required
               value={clientCompanyId}

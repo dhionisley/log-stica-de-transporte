@@ -198,12 +198,12 @@ export default function FleetPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-            Cadastros Estruturantes &amp; Elegibilidade
+          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600">
+            Vans, Ônibus &amp; Motoristas Habilitados
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Frota, Motoristas &amp; Clientes</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Vans &amp; Motoristas</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Cadastre veículos, motoristas com CNH e empresas contratantes diretamente pela interface.
+            Cadastre os veículos que transportam os trabalhadores até os hotéis, gerencie motoristas com CNH e audite vencimentos.
           </p>
         </div>
 
@@ -242,9 +242,9 @@ export default function FleetPage() {
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
-          { key: 'vehicles', label: `Veículos (${vehicles.length})`, icon: Bus },
+          { key: 'vehicles', label: `Vans / Veículos (${vehicles.length})`, icon: Bus },
           { key: 'drivers', label: `Motoristas (${drivers.length})`, icon: UserCheck },
-          { key: 'clients', label: `Clientes (${clients.length})`, icon: Building2 },
+          { key: 'clients', label: `Hotéis (${clients.length})`, icon: Building2 },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.key;

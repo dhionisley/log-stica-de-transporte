@@ -35,8 +35,8 @@ export default function TripsPage() {
   const [clientCompanyId, setClientCompanyId] = useState('');
   const [driverId, setDriverId] = useState('');
   const [vehicleId, setVehicleId] = useState('');
-  const [originLabel, setOriginLabel] = useState('Terminal Central SP');
-  const [destLabel, setDestLabel] = useState('Polo Industrial ABC');
+  const [originLabel, setOriginLabel] = useState('Ponto de Encontro — Centro');
+  const [destLabel, setDestLabel] = useState('Grand Hotel Atlântico (Portaria Serviço)');
 
   const loadData = useCallback(async () => {
     if (!getSession()?.tenantId) return;
@@ -165,12 +165,12 @@ export default function TripsPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-            Planejamento, Despacho &amp; Solver OR
+          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600">
+            Transporte de Equipes para os Hotéis
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Viagens &amp; Otimização</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Rotas &amp; Embarques</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Crie novas viagens com paradas georreferenciadas, acione o solver OR e controle todo o ciclo operacional.
+            Monte as rotas de busca e retorno dos trabalhadores para os hotéis, aloque van e motorista e acompanhe o despacho.
           </p>
         </div>
 
@@ -221,7 +221,7 @@ export default function TripsPage() {
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Cliente (opcional)</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Hotel (opcional)</label>
           <select
             value={clientCompanyId}
             onChange={(e) => setClientCompanyId(e.target.value)}

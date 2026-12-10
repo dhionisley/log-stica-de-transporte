@@ -483,6 +483,57 @@ export class WorkforceManagementService {
     });
   }
 
+  async listEmployeesWithPerson(
+    tenantId: string,
+  ): Promise<{
+    items: Array<{
+      id: string;
+      personId: string;
+      fullName: string;
+      preferredName?: string;
+      documentRef: string;
+      phone?: string;
+      email?: string;
+      status: string;
+      platformAccountStatus: string;
+    }>;
+    total: number;
+  }> {
+    return this.withTenantTransaction(tenantId, async (client) => {
+      const res = await client.query<{
+        id: string;
+        person_id: string;
+        full_name: string;
+        preferred_name: string | null;
+        document_ref: string;
+        phone: string | null;
+        email: string | null;
+        status: string;
+        platform_account_status: string;
+      }>(
+        `SELECT e.id, e.person_id, p.full_name, p.preferred_name, p.document_ref,
+                p.phone, p.email, e.status, e.platform_account_status
+         FROM workforce.employees e
+         JOIN workforce.people p ON p.id = e.person_id
+         ORDER BY p.full_name ASC`,
+      );
+      return {
+        items: res.rows.map((r) => ({
+          id: r.id,
+          personId: r.person_id,
+          fullName: r.full_name,
+          preferredName: r.preferred_name ?? undefined,
+          documentRef: r.document_ref,
+          phone: r.phone ?? undefined,
+          email: r.email ?? undefined,
+          status: r.status,
+          platformAccountStatus: r.platform_account_status,
+        })),
+        total: res.rows.length,
+      };
+    });
+  }
+
   async findEmployeeById(tenantId: string, id: string): Promise<EmployeeResponseDto> {
     return this.withTenantTransaction(tenantId, async (client) => {
       const employee = await this.repository.findEmployeeById(id, client);

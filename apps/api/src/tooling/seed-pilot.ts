@@ -10,6 +10,10 @@ import { PostgresVehicleRepository } from '../modules/fleet/infrastructure/postg
 import { VehicleManagementService } from '../modules/fleet/application/vehicle-management.service';
 import { PostgresLocationRepository } from '../modules/locations/infrastructure/postgres-location.repository';
 import { LocationManagementService } from '../modules/locations/application/location-management.service';
+import { PostgresWorkServiceRepository } from '../modules/work-services/infrastructure/postgres-work-service.repository';
+import { WorkServiceManagementService } from '../modules/work-services/application/work-service-management.service';
+import { PostgresTransportRequestRepository } from '../modules/transport-requests/infrastructure/postgres-transport-request.repository';
+import { TransportRequestManagementService } from '../modules/transport-requests/application/transport-request-management.service';
 import { PostgresTripRepository } from '../modules/trips/infrastructure/postgres-trip.repository';
 import { TripManagementService } from '../modules/trips/application/trip-management.service';
 import { PostgresOptimizationGovernanceRepository } from '../modules/planning/infrastructure/postgres-optimization-governance.repository';
@@ -23,6 +27,7 @@ export interface PilotSeedSummary {
   tenantId: string;
   tenantSlug: string;
   clientCompanyId?: string;
+  secondHotelId?: string;
   driverId?: string;
   vanId?: string;
   contractId?: string;
@@ -30,11 +35,11 @@ export interface PilotSeedSummary {
   completedTripId?: string;
 }
 
-const PILOT_TENANT_SLUG = 'empresa-piloto';
+const PILOT_TENANT_SLUG = 'stafftrans-hotelaria';
 
 /**
- * Popula um ambiente piloto completo e idempotente para o Painel Web e Apps Mobile.
- * Se o tenant `empresa-piloto` já existir, retorna seus dados sem duplicar registros.
+ * Popula um ambiente piloto realista para empresa de fornecimento e transporte
+ * de trabalhadores para hotéis (multi-hotel, escalas/turnos, pedidos e rotas).
  */
 export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary> {
   const existing = await pool.query<{ id: string }>(
@@ -57,10 +62,22 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
   const workforceService = new WorkforceManagementService(pool, workforceRepo, outboxRepo);
   const vehicleRepo = new PostgresVehicleRepository(pool);
   const vehicleService = new VehicleManagementService(pool, vehicleRepo, workforceRepo, outboxRepo);
-  const locationService = new LocationManagementService(
+  const locationRepo = new PostgresLocationRepository(pool);
+  const locationService = new LocationManagementService(pool, locationRepo, clientRepo, outboxRepo);
+  const workServiceService = new WorkServiceManagementService(
     pool,
-    new PostgresLocationRepository(pool),
+    new PostgresWorkServiceRepository(pool),
     clientRepo,
+    workforceRepo,
+    locationRepo,
+    outboxRepo,
+  );
+  const requestService = new TransportRequestManagementService(
+    pool,
+    new PostgresTransportRequestRepository(pool),
+    clientRepo,
+    workforceRepo,
+    locationRepo,
     outboxRepo,
   );
   const tripRepo = new PostgresTripRepository(pool);
@@ -85,94 +102,199 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
   );
 
   const tenant = await tenantService.provisionTenant({
-    legalName: 'Transportadora Piloto S/A',
+    legalName: 'StaffTrans Hotelaria & Equipes S/A',
+    commercialName: 'StaffTrans Hotelaria',
     slug: PILOT_TENANT_SLUG,
   });
   await tenantService.activateTenant(tenant.id);
 
-  const client = await clientService.create(tenant.id, {
-    legalName: 'Indústria Horizonte S/A',
-    commercialName: 'Horizonte Industrial',
+  // 2 Hotéis contratantes
+  const hotel1 = await clientService.create(tenant.id, {
+    legalName: 'Atlântico Hotelaria e Turismo S/A',
+    commercialName: 'Grand Hotel Atlântico',
     taxId: '33.000.167/0001-01',
   });
+  const hotel2 = await clientService.create(tenant.id, {
+    legalName: 'Costa Azul Resorts Ltda',
+    commercialName: 'Resort Costa Azul',
+    taxId: '45.111.222/0001-88',
+  });
 
+  // Motorista
   const pDrv = await workforceService.createPerson(tenant.id, {
-    fullName: 'Carlos Motorista Piloto',
+    fullName: 'Carlos Alberto (Motorista)',
     documentRef: '529.982.247-25',
+    phone: '(21) 98800-1001',
   });
   const driver = await workforceService.createDriver(tenant.id, {
     personId: pDrv.id,
-    licenseNumber: 'CNH-PILOT-2026',
+    licenseNumber: 'CNH-HTL-2026',
     licenseCategory: 'D',
     licenseExpiresAt: new Date('2029-12-31T00:00:00.000Z'),
   });
 
+  // 3 Trabalhadores de hotelaria (multi-hotel)
   const pPax1 = await workforceService.createPerson(tenant.id, {
-    fullName: 'Ana Passageira Piloto',
+    fullName: 'Ana Paula Ferreira',
+    preferredName: 'Camareira / Governança',
     documentRef: '111.444.777-35',
+    phone: '(21) 99111-2201',
   });
-  const emp1 = await workforceService.createEmployee(tenant.id, { personId: pPax1.id });
+  const emp1 = await workforceService.createEmployee(tenant.id, {
+    personId: pPax1.id,
+    platformAccountStatus: 'LINKED',
+  });
 
   const pPax2 = await workforceService.createPerson(tenant.id, {
-    fullName: 'Bruno Passageiro Piloto',
+    fullName: 'Bruno Henrique Silva',
+    preferredName: 'Garçom / A&B',
     documentRef: '390.533.447-05',
+    phone: '(21) 99111-2202',
   });
-  const emp2 = await workforceService.createEmployee(tenant.id, { personId: pPax2.id });
+  const emp2 = await workforceService.createEmployee(tenant.id, {
+    personId: pPax2.id,
+    platformAccountStatus: 'LINKED',
+  });
 
+  const pPax3 = await workforceService.createPerson(tenant.id, {
+    fullName: 'Carla Mendes Souza',
+    preferredName: 'Auxiliar de Cozinha',
+    documentRef: '714.287.938-60',
+    phone: '(21) 99111-2203',
+  });
+  const emp3 = await workforceService.createEmployee(tenant.id, {
+    personId: pPax3.id,
+    platformAccountStatus: 'LINKED',
+  });
+
+  // Vínculos multi-hotel (Ana atende ambos os hotéis!)
+  await workforceService.createEmployment(tenant.id, {
+    employeeId: emp1.id,
+    clientCompanyId: hotel1.id,
+    externalEmployeeCode: 'GOV-001',
+  });
+  await workforceService.createEmployment(tenant.id, {
+    employeeId: emp1.id,
+    clientCompanyId: hotel2.id,
+    externalEmployeeCode: 'GOV-CA-01',
+  });
+  await workforceService.createEmployment(tenant.id, {
+    employeeId: emp2.id,
+    clientCompanyId: hotel1.id,
+    externalEmployeeCode: 'GAR-002',
+  });
+  await workforceService.createEmployment(tenant.id, {
+    employeeId: emp3.id,
+    clientCompanyId: hotel2.id,
+    externalEmployeeCode: 'COZ-003',
+  });
+
+  // Frota de Vans
   const van = await vehicleService.create(tenant.id, {
-    fleetCode: 'VAN-PLT-01',
-    plate: 'PLT1A01',
+    fleetCode: 'VAN-HTL-01',
+    plate: 'HTL1A01',
     category: 'VAN',
     capacity: 15,
   });
   await vehicleService.create(tenant.id, {
-    fleetCode: 'BUS-PLT-01',
-    plate: 'PLT2B02',
-    category: 'BUS',
-    capacity: 40,
+    fleetCode: 'VAN-HTL-02',
+    plate: 'HTL2B02',
+    category: 'MINIBUS',
+    capacity: 26,
   });
 
-  await locationService.create(tenant.id, {
-    clientCompanyId: client.id,
-    name: 'Terminal Central Piloto',
-    locationType: 'STOP_POINT',
+  // Locais: Ponto de Encontro + 2 Unidades de Hotel com Geofence
+  const pickupHub = await locationService.create(tenant.id, {
+    name: 'Ponto de Encontro — Terminal Centro',
+    locationType: 'PASSENGER_PICKUP',
     addressStructured: {
-      street: 'Av. Paulista',
-      number: '1000',
-      neighborhood: 'Bela Vista',
-      city: 'São Paulo',
-      state: 'SP',
-      postalCode: '01310-100',
+      street: 'Av. Presidente Vargas',
+      number: '500',
+      neighborhood: 'Centro',
+      city: 'Rio de Janeiro',
+      state: 'RJ',
+      postalCode: '20071-000',
     },
-    point: { latitude: -23.561414, longitude: -46.655881 },
-    geofenceRadiusMeters: 250,
+    point: { latitude: -22.9035, longitude: -43.1825 },
+    geofenceRadiusMeters: 200,
   });
-  await locationService.create(tenant.id, {
-    clientCompanyId: client.id,
-    name: 'Planta Industrial Horizonte',
+
+  const hotel1Site = await locationService.create(tenant.id, {
+    clientCompanyId: hotel1.id,
+    name: 'Grand Hotel Atlântico — Portaria de Serviço',
     locationType: 'CLIENT_SITE',
     addressStructured: {
-      street: 'Rod. Anhanguera',
-      number: 'Km 22',
-      neighborhood: 'Perus',
-      city: 'São Paulo',
-      state: 'SP',
-      postalCode: '05275-000',
+      street: 'Av. Atlântica',
+      number: '1702',
+      neighborhood: 'Copacabana',
+      city: 'Rio de Janeiro',
+      state: 'RJ',
+      postalCode: '22021-001',
     },
-    point: { latitude: -23.468, longitude: -46.77 },
-    geofenceRadiusMeters: 400,
+    point: { latitude: -22.9672, longitude: -43.1785 },
+    geofenceRadiusMeters: 250,
   });
+
+  const hotel2Site = await locationService.create(tenant.id, {
+    clientCompanyId: hotel2.id,
+    name: 'Resort Costa Azul — Entrada Colaboradores',
+    locationType: 'CLIENT_SITE',
+    addressStructured: {
+      street: 'Av. Lúcio Costa',
+      number: '4200',
+      neighborhood: 'Barra da Tijuca',
+      city: 'Rio de Janeiro',
+      state: 'RJ',
+      postalCode: '22630-011',
+    },
+    point: { latitude: -23.0102, longitude: -43.3465 },
+    geofenceRadiusMeters: 300,
+  });
+
+  // Serviços / Turnos programados nos Hotéis
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  tomorrow.setHours(7, 0, 0, 0);
+  const shift1 = await workServiceService.create(tenant.id, {
+    clientCompanyId: hotel1.id,
+    employeeId: emp1.id,
+    locationId: hotel1Site.id,
+    startsAt: tomorrow.toISOString(),
+    endsAt: new Date(tomorrow.getTime() + 8 * 60 * 60 * 1000).toISOString(),
+    acceptanceDeadline: new Date(tomorrow.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+  });
+  await workServiceService.accept(tenant.id, shift1.id, { source: 'MOBILE_APP' });
+
+  await workServiceService.create(tenant.id, {
+    clientCompanyId: hotel2.id,
+    employeeId: emp3.id,
+    locationId: hotel2Site.id,
+    startsAt: new Date(tomorrow.getTime() + 7 * 60 * 60 * 1000).toISOString(),
+    endsAt: new Date(tomorrow.getTime() + 15 * 60 * 60 * 1000).toISOString(),
+    acceptanceDeadline: new Date(tomorrow.getTime() + 5 * 60 * 60 * 1000).toISOString(),
+  });
+
+  // Pedido de transporte do Hotel
+  const transportReq = await requestService.create(tenant.id, {
+    clientCompanyId: hotel1.id,
+    requestedPickupAt: new Date(tomorrow.getTime() - 45 * 60 * 1000).toISOString(),
+    requestedArrivalAt: tomorrow.toISOString(),
+    pickupLocationId: pickupHub.id,
+    destinationLocationId: hotel1Site.id,
+    passengers: [{ employeeId: emp1.id }, { employeeId: emp2.id }],
+  });
+  await requestService.submit(tenant.id, transportReq.id);
 
   await optGovService.createPolicy(tenant.id, {
     policyName: 'DEFAULT',
     activate: true,
-    description: 'Política padrão inicial do piloto',
+    description: 'Política padrão para transporte de equipes hoteleiras',
   });
 
+  // Contrato com o Hotel
   const contract = await contractService.createContract(tenant.id, {
-    clientCompanyId: client.id,
-    contractNumber: 'CTR-PILOTO-001',
-    title: 'Fretamento Turno Industrial Horizonte',
+    clientCompanyId: hotel1.id,
+    contractNumber: 'CTR-HTL-2026-01',
+    title: 'Transporte de Equipes — Grand Hotel Atlântico',
   });
   const ver = await contractService.createContractVersion(tenant.id, contract.id, {
     validFrom: '2026-01-01T00:00:00.000Z',
@@ -180,15 +302,15 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
     currencyCode: 'BRL',
     rules: [
       {
-        ruleCode: 'VAN_TURNO_STD',
+        ruleCode: 'VAN_HOTEL_TURNO',
         ruleType: 'COMPOSITE',
         priority: 10,
         parameters: {
-          description: 'Base viagem + passageiro transportado',
-          conditions: { vehicleCategories: ['VAN', 'BUS'] },
+          description: 'Base rota hotel + trabalhador embarcado',
+          conditions: { vehicleCategories: ['VAN', 'MINIBUS'] },
           components: [
-            { componentCode: 'BASE', ruleType: 'PER_TRIP', unitPrice: '200.00' },
-            { componentCode: 'PAX', ruleType: 'PER_PASSENGER', unitPrice: '15.00' },
+            { componentCode: 'BASE', ruleType: 'PER_TRIP', unitPrice: '180.00' },
+            { componentCode: 'PAX', ruleType: 'PER_PASSENGER', unitPrice: '14.00' },
           ],
         },
       },
@@ -196,24 +318,23 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
   });
   await contractService.activateContractVersion(tenant.id, contract.id, ver.id);
 
-  // Viagem 1: Planejada (sem recursos alocados, pronta para testar OptimizationEngine no Web)
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  // Rota 1: Planejada para o turno da manhã no Grand Hotel Atlântico
   const plannedTrip = await tripService.planTrip(tenant.id, {
-    clientCompanyId: client.id,
-    plannedStartAt: tomorrow,
-    plannedEndAt: new Date(tomorrow.getTime() + 90 * 60 * 1000),
+    clientCompanyId: hotel1.id,
+    plannedStartAt: new Date(tomorrow.getTime() - 45 * 60 * 1000),
+    plannedEndAt: tomorrow,
     stops: [
       {
         sequenceNo: 1,
         stopType: 'PICKUP',
-        locationSnapshot: { name: 'Terminal Central Piloto' },
-        point: { latitude: -23.561414, longitude: -46.655881 },
+        locationSnapshot: { name: 'Ponto de Encontro — Terminal Centro' },
+        point: { latitude: -22.9035, longitude: -43.1825 },
       },
       {
         sequenceNo: 2,
         stopType: 'DROPOFF',
-        locationSnapshot: { name: 'Planta Industrial Horizonte' },
-        point: { latitude: -23.468, longitude: -46.77 },
+        locationSnapshot: { name: 'Grand Hotel Atlântico — Portaria de Serviço' },
+        point: { latitude: -22.9672, longitude: -43.1785 },
       },
     ],
     passengers: [
@@ -222,25 +343,25 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
     ],
   });
 
-  // Viagem 2: Concluída (pronta para calcular pré-fatura/fatura e KPIs no Web)
+  // Rota 2: Concluída (pronta para cálculo de pré-fatura do hotel)
   const completedTrip = await tripService.planTrip(tenant.id, {
-    clientCompanyId: client.id,
-    plannedStartAt: new Date('2026-12-05T07:00:00.000Z'),
-    plannedEndAt: new Date('2026-12-05T08:30:00.000Z'),
+    clientCompanyId: hotel1.id,
+    plannedStartAt: new Date('2026-12-05T06:15:00.000Z'),
+    plannedEndAt: new Date('2026-12-05T07:00:00.000Z'),
     driverId: driver.id,
     vehicleId: van.id,
     stops: [
       {
         sequenceNo: 1,
         stopType: 'PICKUP',
-        locationSnapshot: { name: 'Terminal Central Piloto' },
-        point: { latitude: -23.561414, longitude: -46.655881 },
+        locationSnapshot: { name: 'Ponto de Encontro — Terminal Centro' },
+        point: { latitude: -22.9035, longitude: -43.1825 },
       },
       {
         sequenceNo: 2,
         stopType: 'DROPOFF',
-        locationSnapshot: { name: 'Planta Industrial Horizonte' },
-        point: { latitude: -23.468, longitude: -46.77 },
+        locationSnapshot: { name: 'Grand Hotel Atlântico — Portaria de Serviço' },
+        point: { latitude: -22.9672, longitude: -43.1785 },
       },
     ],
     passengers: [
@@ -256,7 +377,8 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
     alreadySeeded: false,
     tenantId: tenant.id,
     tenantSlug: PILOT_TENANT_SLUG,
-    clientCompanyId: client.id,
+    clientCompanyId: hotel1.id,
+    secondHotelId: hotel2.id,
     driverId: driver.id,
     vanId: van.id,
     contractId: contract.id,

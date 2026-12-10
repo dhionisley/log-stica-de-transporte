@@ -233,6 +233,12 @@ export class WorkforceController {
     }
   }
 
+  @Get('employees')
+  async listEmployees(@Headers('x-tenant-id') tenantIdHeader: string | undefined) {
+    const tenantId = this.extractTenantId(tenantIdHeader);
+    return await this.service.listEmployeesWithPerson(tenantId);
+  }
+
   @Get('employees/:id')
   async findEmployeeById(
     @Headers('x-tenant-id') tenantIdHeader: string | undefined,
