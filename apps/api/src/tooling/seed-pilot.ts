@@ -117,7 +117,7 @@ export async function seedPilotEnvironment(pool: Pool): Promise<PilotSeedSummary
   const hotel2 = await clientService.create(tenant.id, {
     legalName: 'Costa Azul Resorts Ltda',
     commercialName: 'Resort Costa Azul',
-    taxId: '45.111.222/0001-88',
+    taxId: '45.111.222/0001-10',
   });
 
   // Motorista
